@@ -16,6 +16,8 @@ dependencies = [
     "pydantic-settings>=2.7.0",
     "structlog>=24.4.0",
     "pytz (>=2026.2,<2027.0)",
+    "python-dotenv>=0.21.0",
+    "pyyaml>=6.0.0",
 ]
 
 [project.scripts]
