@@ -16,6 +16,7 @@ from sputnik_offer_crm.services import (
     StudentTimezoneService,
     TimezoneStudentNotFoundError,
 )
+from sputnik_offer_crm.i18n import t
 from sputnik_offer_crm.utils.logging import get_logger
 from sputnik_offer_crm.utils.timezone import detect_timezone_from_local_time
 
@@ -23,9 +24,10 @@ router = Router(name="student_timezone_change")
 logger = get_logger(__name__)
 
 
-@router.message(F.text == "🌍 Сменить часовой пояс")
+@router.message(F.text.in_([t("ru", "student.menu.buttons.change_timezone"), t("en", "student.menu.buttons.change_timezone")]))
 async def start_timezone_change(message: Message, state: FSMContext) -> None:
     """Start timezone change flow."""
+    lang = message.from_user.language_code or "en"
     await state.clear()
 
     async with get_session() as session:
@@ -36,15 +38,13 @@ async def start_timezone_change(message: Message, state: FSMContext) -> None:
             )
 
             await message.answer(
-                f"🌍 Смена часового пояса\n\n"
-                f"Текущий часовой пояс: {current_timezone}\n\n"
-                f"Выберите новый часовой пояс:",
-                reply_markup=get_timezone_keyboard(),
+                t(lang, "student_timezone.change_prompt", current_timezone=current_timezone),
+                reply_markup=get_timezone_keyboard(lang),
             )
             await state.set_state(StudentTimezoneChangeStates.selecting_timezone)
 
         except TimezoneStudentNotFoundError:
-            await message.answer("❌ Ошибка: студент не найден.")
+            await message.answer(t(lang, "student_timezone.error_student_not_found"))
 
 
 @router.callback_query(
@@ -53,23 +53,22 @@ async def start_timezone_change(message: Message, state: FSMContext) -> None:
 )
 async def handle_timezone_selection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle timezone selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     timezone_data = callback.data.split(":", 1)[1]
 
     if timezone_data == "other":
-        await callback.message.edit_text(
-            "🌍 Выберите часовой пояс из списка или введите своё время:",
-            reply_markup=get_other_timezone_keyboard(),
+        await callback.message.edit_text(t(lang, "student_timezone.other_timezone_prompt"),
+            reply_markup=get_other_timezone_keyboard(lang),
         )
         await state.set_state(StudentTimezoneChangeStates.selecting_other_timezone)
         return
 
     await state.update_data(selected_timezone=timezone_data)
     await callback.message.edit_text(
-        f"Вы выбрали часовой пояс: {timezone_data}\n\n"
-        f"Подтвердите выбор:",
-        reply_markup=get_timezone_confirmation_keyboard(timezone_data),
+        t(lang, "student_timezone.timezone_detected_confirm", detected_timezone=timezone_data),
+        reply_markup=get_timezone_confirmation_keyboard(timezone_data, lang),
     )
     await state.set_state(StudentTimezoneChangeStates.confirming_timezone)
 
@@ -82,31 +81,27 @@ async def handle_other_timezone_selection(
     callback: CallbackQuery, state: FSMContext
 ) -> None:
     """Handle other timezone selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     timezone_data = callback.data.split(":", 1)[1]
 
     if timezone_data == "back":
-        await callback.message.edit_text(
-            "🌍 Выберите часовой пояс:",
-            reply_markup=get_timezone_keyboard(),
+        await callback.message.edit_text(t(lang, "student_timezone.select_timezone_again"),
+            reply_markup=get_timezone_keyboard(lang),
         )
         await state.set_state(StudentTimezoneChangeStates.selecting_timezone)
         return
 
     if timezone_data == "input_time":
-        await callback.message.edit_text(
-            "⏰ Введите ваше текущее местное время в формате ЧЧ:ММ\n\n"
-            "Например: 14:30"
-        )
+        await callback.message.edit_text(t(lang, "student_timezone.input_local_time_prompt"))
         await state.set_state(StudentTimezoneChangeStates.waiting_for_local_time)
         return
 
     await state.update_data(selected_timezone=timezone_data)
     await callback.message.edit_text(
-        f"Вы выбрали часовой пояс: {timezone_data}\n\n"
-        f"Подтвердите выбор:",
-        reply_markup=get_timezone_confirmation_keyboard(timezone_data),
+        t(lang, "student_timezone.timezone_detected_confirm", detected_timezone=timezone_data),
+        reply_markup=get_timezone_confirmation_keyboard(timezone_data, lang),
     )
     await state.set_state(StudentTimezoneChangeStates.confirming_timezone)
 
@@ -114,22 +109,19 @@ async def handle_other_timezone_selection(
 @router.message(StudentTimezoneChangeStates.waiting_for_local_time)
 async def handle_local_time_input(message: Message, state: FSMContext) -> None:
     """Handle local time input for timezone detection."""
+    lang = message.from_user.language_code or "en"
     local_time = message.text.strip()
 
     detected_timezone = detect_timezone_from_local_time(local_time)
 
     if not detected_timezone:
-        await message.answer(
-            "❌ Неверный формат времени.\n\n"
-            "Пожалуйста, введите время в формате ЧЧ:ММ (например, 14:30):"
-        )
+        await message.answer(t(lang, "student_timezone.error_time_format"))
         return
 
     await state.update_data(selected_timezone=detected_timezone)
     await message.answer(
-        f"Определён часовой пояс: {detected_timezone}\n\n"
-        f"Подтвердите выбор:",
-        reply_markup=get_timezone_confirmation_keyboard(detected_timezone),
+        t(lang, "student_timezone.timezone_detected_confirm", detected_timezone=detected_timezone),
+        reply_markup=get_timezone_confirmation_keyboard(detected_timezone, lang),
     )
     await state.set_state(StudentTimezoneChangeStates.confirming_timezone)
 
@@ -140,6 +132,7 @@ async def handle_local_time_input(message: Message, state: FSMContext) -> None:
 )
 async def handle_timezone_confirmation(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle timezone confirmation and update."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     new_timezone = callback.data.split(":", 1)[1]
@@ -154,14 +147,11 @@ async def handle_timezone_confirmation(callback: CallbackQuery, state: FSMContex
 
             # Check if timezone is the same
             if old_timezone == new_timezone:
-                await callback.message.edit_text(
-                    f"ℹ️ Вы уже используете часовой пояс {new_timezone}.\n\n"
-                    f"Часовой пояс не изменён."
-                )
+                await callback.message.edit_text(t(lang, "student_timezone.already_using_timezone", new_timezone=new_timezone))
                 await state.clear()
                 await callback.message.answer(
-                    "Главное меню:",
-                    reply_markup=get_student_menu_keyboard(),
+                    t(lang, "student_timezone.main_menu_prompt"),
+                    reply_markup=get_student_menu_keyboard(lang),
                 )
                 return
 
@@ -173,26 +163,21 @@ async def handle_timezone_confirmation(callback: CallbackQuery, state: FSMContex
             await session.commit()
 
             await callback.message.edit_text(
-                f"✅ Часовой пояс успешно изменён\n\n"
-                f"Старый: {old_tz}\n"
-                f"Новый: {new_tz}\n\n"
-                f"Изменение вступит в силу для всех будущих операций."
+                t(lang, "student_timezone.success", old_tz=old_tz, new_tz=new_tz)
             )
 
             await state.clear()
             await callback.message.answer(
-                "Главное меню:",
-                reply_markup=get_student_menu_keyboard(),
+                t(lang, "student_timezone.main_menu_prompt"),
+                reply_markup=get_student_menu_keyboard(lang),
             )
 
         except TimezoneStudentNotFoundError:
-            await callback.message.edit_text("❌ Ошибка: студент не найден.")
+            await callback.message.edit_text(t(lang, "student_timezone.error_student_not_found"))
             await state.clear()
         except Exception as e:
-            logger.error(f"Error updating timezone: {e}")
-            await callback.message.edit_text(
-                "❌ Ошибка при обновлении часового пояса."
-            )
+            logger.error("Error updating timezone: %s", e)
+            await callback.message.edit_text(t(lang, "student_timezone.error_update"))
             await state.clear()
 
 
@@ -202,10 +187,11 @@ async def handle_timezone_confirmation(callback: CallbackQuery, state: FSMContex
 )
 async def handle_timezone_reselection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle timezone reselection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     await callback.message.edit_text(
-        "🌍 Выберите часовой пояс:",
-        reply_markup=get_timezone_keyboard(),
+        t(lang, "student_timezone.select_timezone_again"),
+        reply_markup=get_timezone_keyboard(lang),
     )
     await state.set_state(StudentTimezoneChangeStates.selecting_timezone)

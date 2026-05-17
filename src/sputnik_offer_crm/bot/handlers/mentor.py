@@ -54,6 +54,7 @@ from sputnik_offer_crm.services import (
     StudentStatusManagementError,
 )
 from sputnik_offer_crm.utils.logging import get_logger
+from sputnik_offer_crm.i18n import t
 
 router = Router(name="mentor")
 logger = get_logger(__name__)
@@ -61,23 +62,27 @@ logger = get_logger(__name__)
 
 async def show_mentor_menu(message: Message) -> None:
     """Show main menu for mentor."""
+    lang = message.from_user.language_code or "en"
+    
     await message.answer(
-        "👨‍🏫 Меню ментора\n\n"
-        "Выберите действие:",
-        reply_markup=get_mentor_menu_keyboard(),
+        f"{t(lang, 'mentor.menu.title')}\n\n"
+        f"{t(lang, 'mentor.menu.description')}",
+        reply_markup=get_mentor_menu_keyboard(lang),
     )
 
 
 @router.message(Command("make_mentor"))
 async def make_mentor(message: Message) -> None:
     """Promote existing known user to mentor by telegram_id."""
+    lang = message.from_user.language_code or "en"
+    
     if not message.text:
-        await message.answer("❌ Использование: /make_mentor <telegram_id>")
+        await message.answer(t(lang, "mentor.make_mentor.usage"))
         return
 
     parts = message.text.strip().split(maxsplit=1)
     if len(parts) != 2:
-        await message.answer("❌ Использование: /make_mentor <telegram_id>")
+        await message.answer(t(lang, "mentor.make_mentor.usage"))
         return
 
     try:
@@ -85,7 +90,7 @@ async def make_mentor(message: Message) -> None:
         if target_telegram_id <= 0:
             raise ValueError
     except ValueError:
-        await message.answer("❌ Некорректный telegram_id.")
+        await message.answer(t(lang, "mentor.make_mentor.invalid_id"))
         return
 
     async with get_session() as session:
@@ -93,7 +98,7 @@ async def make_mentor(message: Message) -> None:
         try:
             actor = await mentor_service.check_mentor_admin_access(message.from_user.id)
         except (MentorNotFoundError, MentorAdminRequiredError):
-            await message.answer("❌ Доступ запрещён. Команда доступна только менторам.")
+            await message.answer(t(lang, "mentor.make_mentor.access_denied"))
             return
 
         from sqlalchemy import select
@@ -104,7 +109,7 @@ async def make_mentor(message: Message) -> None:
         )
         student = student_result.scalar_one_or_none()
         if not student:
-            await message.answer("❌ Пользователь с таким telegram_id не найден в системе.")
+            await message.answer(t(lang, "mentor.make_mentor.user_not_found"))
             return
 
         mentor_result = await session.execute(
@@ -140,21 +145,21 @@ async def make_mentor(message: Message) -> None:
             action=action,
         )
 
-        await message.answer(
-            f"✅ Права ментора выданы пользователю {target_telegram_id}."
-        )
+        await message.answer(t(lang, "mentor.make_mentor.success", target_telegram_id=target_telegram_id))
 
 
 @router.message(Command("revoke_mentor"))
 async def revoke_mentor(message: Message) -> None:
     """Revoke mentor access by telegram_id (soft deactivation)."""
+    lang = message.from_user.language_code or "en"
+    
     if not message.text:
-        await message.answer("❌ Использование: /revoke_mentor <telegram_id>")
+        await message.answer(t(lang, "mentor.revoke_mentor.usage"))
         return
 
     parts = message.text.strip().split(maxsplit=1)
     if len(parts) != 2:
-        await message.answer("❌ Использование: /revoke_mentor <telegram_id>")
+        await message.answer(t(lang, "mentor.revoke_mentor.usage"))
         return
 
     try:
@@ -162,7 +167,7 @@ async def revoke_mentor(message: Message) -> None:
         if target_telegram_id <= 0:
             raise ValueError
     except ValueError:
-        await message.answer("❌ Некорректный telegram_id.")
+        await message.answer(t(lang, "mentor.revoke_mentor.invalid_id"))
         return
 
     async with get_session() as session:
@@ -170,7 +175,7 @@ async def revoke_mentor(message: Message) -> None:
         try:
             actor = await mentor_service.check_mentor_admin_access(message.from_user.id)
         except (MentorNotFoundError, MentorAdminRequiredError):
-            await message.answer("❌ Доступ запрещён. Команда доступна только менторам.")
+            await message.answer(t(lang, "mentor.revoke_mentor.access_denied"))
             return
 
         from sqlalchemy import select
@@ -181,7 +186,7 @@ async def revoke_mentor(message: Message) -> None:
         )
         target = mentor_result.scalar_one_or_none()
         if not target:
-            await message.answer("❌ Ментор с таким telegram_id не найден.")
+            await message.answer(t(lang, "mentor.revoke_mentor.user_not_found"))
             return
 
         if target.is_active:
@@ -201,19 +206,20 @@ async def revoke_mentor(message: Message) -> None:
         )
 
         await message.answer(
-            f"✅ Права ментора отозваны у пользователя {target_telegram_id}."
+            t(lang, "mentor.revoke_mentor.success", target_telegram_id=target_telegram_id)
         )
 
 
 @router.message(Command("list_mentors"))
 async def list_mentors(message: Message) -> None:
     """List mentors (ops read-only)."""
+    lang = message.from_user.language_code or "en"
     async with get_session() as session:
         mentor_service = MentorService(session)
         try:
             await mentor_service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Команда доступна только менторам.")
+            await message.answer(t(lang, "mentor.list_mentors.access_denied"))
             return
 
         from sqlalchemy import desc, select
@@ -225,18 +231,16 @@ async def list_mentors(message: Message) -> None:
         mentors = result.scalars().all()
 
         if not mentors:
-            await message.answer("ℹ️ Список менторов пуст.")
+            await message.answer(t(lang, "mentor.list_mentors.empty"))
             return
 
-        lines = ["👨‍🏫 Список менторов\n"]
+        lines = [t(lang, "mentor.list_mentors.title")]
         for idx, mentor in enumerate(mentors, 1):
-            status = "active" if mentor.is_active else "inactive"
-            full_name = mentor.first_name
-            if mentor.last_name:
-                full_name += f" {mentor.last_name}"
+            status = t(lang, "mentor.list_mentors.status_active") if mentor.is_active else t(lang, "mentor.list_mentors.status_inactive")
+            full_name = mentor.first_name + (f" {mentor.last_name}" if mentor.last_name else "")
             username = f"@{mentor.username}" if mentor.username else "—"
             lines.append(
-                f"{idx}. {full_name} | id:{mentor.telegram_id} | user:{username} | {status}"
+                t(lang, "mentor.list_mentors.item", idx=idx, full_name=full_name, telegram_id=mentor.telegram_id, username=username, status=status)
             )
 
         await message.answer("\n".join(lines))
@@ -245,13 +249,15 @@ async def list_mentors(message: Message) -> None:
 @router.message(Command("make_mentor_admin"))
 async def make_mentor_admin(message: Message) -> None:
     """Grant mentor admin role to existing mentor by telegram_id."""
+    lang = message.from_user.language_code or "en"
+        
     if not message.text:
-        await message.answer("❌ Использование: /make_mentor_admin <telegram_id>")
+        await message.answer(t(lang, "mentor.make_mentor_admin.usage"))
         return
 
     parts = message.text.strip().split(maxsplit=1)
     if len(parts) != 2:
-        await message.answer("❌ Использование: /make_mentor_admin <telegram_id>")
+        await message.answer(t(lang, "mentor.make_mentor_admin.usage"))
         return
 
     try:
@@ -259,7 +265,7 @@ async def make_mentor_admin(message: Message) -> None:
         if target_telegram_id <= 0:
             raise ValueError
     except ValueError:
-        await message.answer("❌ Некорректный telegram_id.")
+        await message.answer(t(lang, "mentor.make_mentor_admin.invalid_id"))
         return
 
     async with get_session() as session:
@@ -267,7 +273,7 @@ async def make_mentor_admin(message: Message) -> None:
         try:
             actor = await mentor_service.check_mentor_admin_access(message.from_user.id)
         except (MentorNotFoundError, MentorAdminRequiredError):
-            await message.answer("❌ Доступ запрещён. Команда доступна только mentor-admin.")
+            await message.answer(t(lang, "mentor.make_mentor_admin.access_denied"))
             return
 
         from sqlalchemy import select
@@ -278,7 +284,7 @@ async def make_mentor_admin(message: Message) -> None:
         )
         target = result.scalar_one_or_none()
         if not target:
-            await message.answer("❌ Ментор с таким telegram_id не найден.")
+            await message.answer(t(lang, "mentor.make_mentor_admin.user_not_found"))
             return
 
         if target.is_admin:
@@ -298,35 +304,33 @@ async def make_mentor_admin(message: Message) -> None:
         )
 
         await message.answer(
-            f"✅ Права mentor-admin выданы пользователю {target_telegram_id}."
+            t(lang, "mentor.make_mentor_admin.success", target_telegram_id=target_telegram_id)
         )
 
 
-@router.message(F.text == "➕ Новый код доступа")
+@router.message(F.text.in_([t("ru", "mentor.menu.buttons.new_invite_code"), t("en", "mentor.menu.buttons.new_invite_code")]))
 async def start_invite_code_creation(message: Message, state: FSMContext) -> None:
     """Start invite code creation flow."""
+    lang = message.from_user.language_code or "en"
     async with get_session() as session:
         service = MentorService(session)
 
         try:
             mentor = await service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await message.answer(t(lang, "mentor.invite_code.access_denied"))
             return
 
         # Get active directions
         directions = await service.get_active_directions()
 
         if not directions:
-            await message.answer(
-                "❌ Нет доступных направлений.\n\n"
-                "Обратитесь к администратору для настройки направлений."
-            )
+            await message.answer(t(lang, "mentor.invite_code.no_directions"))
             return
 
         await message.answer(
-            "📚 Выберите направление для нового кода доступа:",
-            reply_markup=get_direction_selection_keyboard(directions),
+            t(lang, "mentor.invite_code.select_direction"),
+            reply_markup=get_direction_selection_keyboard(directions, lang),
         )
         await state.set_state(MentorInviteCodeStates.selecting_direction)
 
@@ -334,6 +338,7 @@ async def start_invite_code_creation(message: Message, state: FSMContext) -> Non
 @router.callback_query(MentorInviteCodeStates.selecting_direction, F.data.startswith("dir:"))
 async def handle_direction_selection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle direction selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     direction_id = int(callback.data.split(":", 1)[1])
@@ -342,9 +347,8 @@ async def handle_direction_selection(callback: CallbackQuery, state: FSMContext)
     await state.update_data(direction_id=direction_id)
 
     await callback.message.edit_text(
-        "🌍 Выберите рекомендуемый часовой пояс для ученика:\n\n"
-        "(Ученик сможет изменить его при регистрации)",
-        reply_markup=get_timezone_keyboard(),
+        t(lang, "mentor.invite_code.select_timezone"),
+        reply_markup=get_timezone_keyboard(lang),
     )
     await state.set_state(MentorInviteCodeStates.selecting_timezone)
 
@@ -352,14 +356,16 @@ async def handle_direction_selection(callback: CallbackQuery, state: FSMContext)
 @router.callback_query(MentorInviteCodeStates.selecting_direction, F.data == "cancel")
 async def handle_direction_cancel(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle direction selection cancellation."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
-    await callback.message.edit_text("❌ Создание кода отменено.")
+    await callback.message.edit_text(t(lang, "mentor.invite_code.cancel"))
     await state.clear()
 
 
 @router.callback_query(MentorInviteCodeStates.selecting_timezone, F.data.startswith("tz:"))
 async def handle_timezone_selection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle timezone selection for invite code."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     timezone_data = callback.data.split(":", 1)[1]
@@ -367,17 +373,16 @@ async def handle_timezone_selection(callback: CallbackQuery, state: FSMContext) 
     # Handle "other" - show mentor-specific fallback keyboard
     if timezone_data == "other":
         await callback.message.edit_text(
-            "🌍 Выберите часовой пояс:",
-            reply_markup=get_mentor_timezone_fallback_keyboard(),
+            t(lang, "mentor.invite_code.other_timezone"),
+            reply_markup=get_mentor_timezone_fallback_keyboard(lang),
         )
         return
 
     # Handle "back"
     if timezone_data == "back":
         await callback.message.edit_text(
-            "🌍 Выберите рекомендуемый часовой пояс для ученика:\n\n"
-            "(Ученик сможет изменить его при регистрации)",
-            reply_markup=get_timezone_keyboard(),
+            t(lang, "mentor.invite_code.select_timezone"),
+            reply_markup=get_timezone_keyboard(lang),
         )
         return
 
@@ -389,8 +394,8 @@ async def handle_timezone_selection(callback: CallbackQuery, state: FSMContext) 
             mentor_id=callback.from_user.id,
         )
         await callback.message.edit_text(
-            "❌ Ошибка выбора часового пояса. Попробуйте снова.",
-            reply_markup=get_timezone_keyboard(),
+            t(lang, "mentor.invite_code.error_timezone"),
+            reply_markup=get_timezone_keyboard(lang),
         )
         return
 
@@ -402,13 +407,12 @@ async def create_invite_code(
     callback: CallbackQuery, state: FSMContext, timezone_str: str
 ) -> None:
     """Create invite code and show it to mentor."""
+    lang = callback.from_user.language_code or "en"
     data = await state.get_data()
     direction_id = data.get("direction_id")
 
     if not direction_id:
-        await callback.message.edit_text(
-            "❌ Ошибка: направление не выбрано. Начните создание кода заново."
-        )
+        await callback.message.edit_text(t(lang, "mentor.invite_code.error_no_direction"))
         await state.clear()
         return
 
@@ -418,7 +422,7 @@ async def create_invite_code(
         try:
             mentor = await service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.error_access_denied"))
             await state.clear()
             return
 
@@ -432,9 +436,7 @@ async def create_invite_code(
         direction = result.scalar_one_or_none()
 
         if not direction or not direction.is_active:
-            await callback.message.edit_text(
-                "❌ Направление недоступно. Начните создание кода заново."
-            )
+            await callback.message.edit_text(t(lang, "mentor.invite_code.error_direction_unavailable"))
             await state.clear()
             return
 
@@ -446,12 +448,8 @@ async def create_invite_code(
             )
 
             await callback.message.edit_text(
-                f"✅ Код доступа создан!\n\n"
-                f"🔑 Код: <code>{invite_code.code}</code>\n"
-                f"📚 Направление: {direction.name}\n"
-                f"🌍 Рекомендуемый часовой пояс: {timezone_str}\n\n"
-                f"ℹ️ Код одноразовый и действует до первого использования.\n"
-                f"Отправьте его ученику для регистрации."
+                t(lang, "mentor.invite_code.success", code=invite_code.code, direction=direction.name, timezone=timezone_str),
+                parse_mode="HTML"
             )
 
             logger.info(
@@ -463,36 +461,29 @@ async def create_invite_code(
 
         except InviteCodeGenerationError as e:
             logger.error("Failed to generate invite code", error=str(e))
-            await callback.message.edit_text(
-                "❌ Не удалось создать код. Попробуйте позже или обратитесь к администратору."
-            )
+            await callback.message.edit_text(t(lang, "mentor.invite_code.error_gen_failed"))
         except Exception as e:
             logger.error("Invite code creation failed", error=str(e), exc_info=True)
-            await callback.message.edit_text(
-                "❌ Произошла ошибка при создании кода. Попробуйте позже."
-            )
+            await callback.message.edit_text(t(lang, "mentor.invite_code.error_unexpected"))
         finally:
             await state.clear()
 
 
-@router.message(F.text == "👤 Найти ученика")
+@router.message(F.text.in_([t("ru", "mentor.menu.buttons.find_student"), t("en", "mentor.menu.buttons.find_student")]))
 async def start_student_search(message: Message, state: FSMContext) -> None:
     """Start student search flow."""
+    lang = message.from_user.language_code or "en"
     async with get_session() as session:
         service = MentorService(session)
 
         try:
             await service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await message.answer(t(lang, "mentor.student_search.access_denied"))
             return
 
         await message.answer(
-            "🔍 Поиск ученика\n\n"
-            "Введите для поиска:\n"
-            "• Telegram username (с @ или без)\n"
-            "• Имя или фамилию\n"
-            "• Telegram ID"
+            t(lang, "mentor.student_search.prompt")
         )
         await state.set_state(MentorStudentViewStates.waiting_for_search_query)
 
@@ -500,8 +491,9 @@ async def start_student_search(message: Message, state: FSMContext) -> None:
 @router.message(MentorStudentViewStates.waiting_for_search_query)
 async def process_student_search(message: Message, state: FSMContext) -> None:
     """Process student search query."""
+    lang = message.from_user.language_code or "en"
     if not message.text:
-        await message.answer("Пожалуйста, отправьте текстовое сообщение.")
+        await message.answer(t(lang, "mentor.student_search.invalid_input"))
         return
 
     query = message.text.strip()
@@ -512,9 +504,8 @@ async def process_student_search(message: Message, state: FSMContext) -> None:
 
         if not results:
             await message.answer(
-                f"❌ Ученики не найдены по запросу: {query}\n\n"
-                "Попробуйте другой запрос или проверьте правильность ввода.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.student_search.not_found", query=query),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             await state.clear()
             return
@@ -529,7 +520,7 @@ async def process_student_search(message: Message, state: FSMContext) -> None:
         buttons = []
         for result in results:
             student = result.student
-            display_name = f"{student.first_name}"
+            display_name = student.first_name
             if student.last_name:
                 display_name += f" {student.last_name}"
             if student.username:
@@ -539,18 +530,23 @@ async def process_student_search(message: Message, state: FSMContext) -> None:
 
             buttons.append([
                 InlineKeyboardButton(
-                    text=display_name,
+                    text=t(
+                        lang, "mentor.student_search.result_item",
+                        first_name=student.first_name,
+                        last_name=f" {student.last_name}" if student.last_name else "",
+                        username=f" (@{student.username})" if student.username else "",
+                        direction=f" — {result.direction_name}" if result.direction_name else ""
+                    ),
                     callback_data=f"student:{student.id}"
                 )
             ])
 
         buttons.append([
-            InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_search")
+            InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data="cancel_search")
         ])
 
         await message.answer(
-            f"🔍 Найдено учеников: {len(results)}\n\n"
-            "Выберите ученика:",
+            t(lang, "mentor.student_search.results_title", count=len(results)),
             reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         )
         await state.clear()
@@ -558,174 +554,177 @@ async def process_student_search(message: Message, state: FSMContext) -> None:
 
 @router.callback_query(F.data.startswith("student:"))
 async def handle_student_selection(callback: CallbackQuery) -> None:
-    """Handle student selection from search results."""
+    """Handle student selection from search results.""" # lang is already defined in process_student_search
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
     await callback.message.delete()
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data == "cancel_search")
 async def handle_search_cancel(callback: CallbackQuery) -> None:
     """Handle search cancellation."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
-    await callback.message.edit_text("❌ Поиск отменён.")
+    await callback.message.edit_text(t(lang, "mentor.student_search.cancel")) # This line is already translated
     await callback.message.answer(
-        "👨‍🏫 Меню ментора\n\nВыберите действие:",
-        reply_markup=get_mentor_menu_keyboard(),
+        t(lang, "mentor.student_search.menu_prompt"),
+        reply_markup=get_mentor_menu_keyboard(lang),
     )
 
 
-async def show_student_card(message: Message, student_id: int) -> None:
+async def show_student_card(message: Message, student_id: int, lang: str | None = None) -> None:
     """Show student card to mentor."""
+    if lang is None:
+        lang = message.from_user.language_code or "en"
+
     async with get_session() as session:
         service = MentorStudentService(session)
         card = await service.get_student_card(student_id)
 
         if not card:
             await message.answer(
-                "❌ Информация об ученике не найдена.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.student_card.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         # Build card text
-        lines = ["👤 Карточка ученика\n"]
+        lines = [t(lang, "mentor.student_card.title") + "\n"]
 
         # Basic info
-        lines.append(f"📛 Имя: {card.student.first_name}")
+        lines.append(t(lang, "mentor.student_card.first_name", first_name=card.student.first_name))
         if card.student.last_name:
-            lines.append(f"   Фамилия: {card.student.last_name}")
+            lines.append(t(lang, "mentor.student_card.last_name", last_name=card.student.last_name))
         if card.student.username:
-            lines.append(f"💬 Username: @{card.student.username}")
-        lines.append(f"🆔 Telegram ID: {card.student.telegram_id}")
+            lines.append(t(lang, "mentor.student_card.username", username=card.student.username))
+        lines.append(t(lang, "mentor.student_card.telegram_id", telegram_id=card.student.telegram_id))
         lines.append("")
 
         # Progress info
-        lines.append(f"📚 Направление: {card.direction.name}")
-        lines.append(f"📍 Текущий этап: {card.current_stage.title}")
+        lines.append(t(lang, "mentor.student_card.direction", direction_name=card.direction.name))
+        lines.append(t(lang, "mentor.student_card.current_stage", stage_title=card.current_stage.title))
         started_date = card.progress.started_at.strftime("%d.%m.%Y")
-        lines.append(f"📅 Дата старта: {started_date}")
-        lines.append(f"🌍 Часовой пояс: {card.student.timezone}")
+        lines.append(t(lang, "mentor.student_card.start_date", start_date=started_date))
+        lines.append(t(lang, "mentor.student_card.timezone", timezone=card.student.timezone))
 
         # Status with pause indication
         if not card.student.is_active:
             status_emoji = "⏸"
-            status_text = "Неактивен (отчислен)"
+            status_text = t(lang, "mentor.student_card.status_dropped")
         elif card.student.is_paused:
             status_emoji = "⏸"
-            status_text = "На паузе"
+            status_text = t(lang, "mentor.student_card.status_paused")
         else:
             status_emoji = "✅"
-            status_text = "Активен"
-        lines.append(f"{status_emoji} Статус: {status_text}")
+            status_text = t(lang, "mentor.student_card.status_active")
+        lines.append(t(lang, "mentor.student_card.status_line", status_emoji=status_emoji, status_text=status_text))
 
         # Offer info if completed
         if card.student.offer_received_at:
             lines.append("")
-            lines.append("🎉 Завершён с оффером:")
-            lines.append(f"🏢 Компания: {card.student.offer_company}")
-            lines.append(f"💼 Позиция: {card.student.offer_position}")
+            lines.append(t(lang, "mentor.student_card.offer_title"))
+            lines.append(t(lang, "mentor.student_card.offer_company", company=card.student.offer_company))
+            lines.append(t(lang, "mentor.student_card.offer_position", position=card.student.offer_position))
             offer_date = card.student.offer_received_at.strftime("%d.%m.%Y")
-            lines.append(f"📅 Дата получения: {offer_date}")
+            lines.append(t(lang, "mentor.student_card.offer_date", offer_date=offer_date))
 
         lines.append("")
 
         # Deadlines
         if card.deadlines:
-            lines.append("📅 Ближайшие дедлайны:")
+            lines.append(t(lang, "mentor.student_card.deadlines_title"))
             for deadline in card.deadlines[:5]:  # Show max 5
                 status_emoji = "⚠️" if deadline.is_overdue else "📌"
                 date_str = deadline.deadline_date.strftime("%d.%m.%Y")
-                lines.append(f"{status_emoji} {deadline.title}")
-                lines.append(f"   Срок: {date_str}")
-                if deadline.is_overdue:
-                    lines.append("   (просрочен)")
+                overdue_text = t(lang, "mentor.student_card.overdue_label") if deadline.is_overdue else ""
+                lines.append(t(lang, "mentor.student_card.deadline_item", status_emoji=status_emoji, title=deadline.title, date=date_str, overdue_text=overdue_text))
             lines.append("")
         else:
-            lines.append("📅 Дедлайны: не назначены\n")
+            lines.append(t(lang, "mentor.student_card.deadlines_empty") + "\n")
 
         # Weekly reports
         if card.recent_reports:
-            lines.append("📝 Последние отчёты:")
+            lines.append(t(lang, "mentor.student_card.reports_title"))
             for report in card.recent_reports:
                 week_str = report.week_start_date.strftime("%d.%m.%Y")
-                lines.append(f"\n📅 Неделя с {week_str}:")
+                lines.append("\n" + t(lang, "mentor.student_card.report_week", week_start_date=week_str))
 
                 # Truncate long answers
                 what_did = report.answer_what_did
                 if len(what_did) > 150:
                     what_did = what_did[:150] + "..."
-                lines.append(f"• Что делал: {what_did}")
+                lines.append(t(lang, "mentor.student_card.report_what_did", answer_what_did=what_did))
 
                 if report.answer_problems_solved:
                     solved = report.answer_problems_solved
                     if len(solved) > 100:
                         solved = solved[:100] + "..."
-                    lines.append(f"• Решённые проблемы: {solved}")
+                    lines.append(t(lang, "mentor.student_card.report_solved", answer_problems_solved=solved))
 
                 if report.answer_problems_unsolved:
                     unsolved = report.answer_problems_unsolved
                     if len(unsolved) > 100:
                         unsolved = unsolved[:100] + "..."
-                    lines.append(f"• Нужна помощь: {unsolved}")
+                    lines.append(t(lang, "mentor.student_card.report_unsolved", answer_problems_unsolved=unsolved))
         else:
-            lines.append("📝 Отчёты: пока не отправлялись")
+            lines.append(t(lang, "mentor.student_card.reports_empty"))
 
         # Add action buttons
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="➡️ Перевести на следующий этап",
+                    text=t(lang, "mentor.student_card.buttons.move_next"),
                     callback_data=f"move_next:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="🎯 Выбрать этап вручную",
+                    text=t(lang, "mentor.student_card.buttons.select_stage"),
                     callback_data=f"select_stage:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📅 Изменить дедлайн текущего этапа",
+                    text=t(lang, "mentor.student_card.buttons.change_deadline"),
                     callback_data=f"change_deadline:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📋 Установить дедлайны для всех этапов",
+                    text=t(lang, "mentor.student_card.buttons.bulk_deadlines"),
                     callback_data=f"bulk_deadlines:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="✅ Завершить / получил оффер",
+                    text=t(lang, "mentor.student_card.buttons.offer_completion"),
                     callback_data=f"offer_completion:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📌 Добавить задачу",
+                    text=t(lang, "mentor.student_card.buttons.add_task"),
                     callback_data=f"add_task:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📋 Задачи ученика",
+                    text=t(lang, "mentor.student_card.buttons.view_tasks"),
                     callback_data=f"view_student_tasks:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📝 Отчёты ученика",
+                    text=t(lang, "mentor.student_card.buttons.view_reports"),
                     callback_data=f"view_student_reports:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📊 Прогресс детальный",
+                    text=t(lang, "mentor.student_card.buttons.detailed_progress"),
                     callback_data=f"detailed_progress:{student_id}"
                 )
             ],
@@ -736,14 +735,14 @@ async def show_student_card(message: Message, student_id: int) -> None:
             if card.student.is_paused:
                 buttons.append([
                     InlineKeyboardButton(
-                        text="▶️ Возобновить",
+                        text=t(lang, "mentor.student_card.buttons.resume"),
                         callback_data=f"resume:{student_id}"
                     )
                 ])
             else:
                 buttons.append([
                     InlineKeyboardButton(
-                        text="⏸ Поставить на паузу",
+                        text=t(lang, "mentor.student_card.buttons.pause"),
                         callback_data=f"pause:{student_id}"
                     )
                 ])
@@ -751,7 +750,7 @@ async def show_student_card(message: Message, student_id: int) -> None:
         # Add dropout button
         buttons.append([
             InlineKeyboardButton(
-                text="❌ Отчислить",
+                text=t(lang, "mentor.student_card.buttons.dropout"),
                 callback_data=f"dropout:{student_id}"
             )
         ])
@@ -771,6 +770,7 @@ async def show_student_card(message: Message, student_id: int) -> None:
 @router.callback_query(F.data.startswith("move_next:"))
 async def handle_move_to_next_stage_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to move student to next stage."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -781,7 +781,7 @@ async def handle_move_to_next_stage_request(callback: CallbackQuery, state: FSMC
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.move_stage.access_denied_mentor"))
             return
 
         # Get next stage info
@@ -790,28 +790,27 @@ async def handle_move_to_next_stage_request(callback: CallbackQuery, state: FSMC
             info = await progress_service.get_next_stage_info(student_id)
         except ProgressStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except StudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except AlreadyOnFinalStageError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже находится на финальном этапе.\n\n"
-                f"Текущий этап: {info.current_stage.title if 'info' in locals() else 'неизвестен'}",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.already_final_simple"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except MoveToNextStageError as e:
             logger.error("Failed to get next stage info", error=str(e))
             await callback.message.edit_text(
-                "❌ Не удалось получить информацию о следующем этапе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.error_get_next"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -820,18 +819,17 @@ async def handle_move_to_next_stage_request(callback: CallbackQuery, state: FSMC
         if info.student.last_name:
             student_name += f" {info.student.last_name}"
 
-        confirmation_text = (
-            f"➡️ Перевод на следующий этап\n\n"
-            f"👤 Ученик: {student_name}\n\n"
-            f"📍 Текущий этап:\n{info.current_stage.title}\n\n"
-            f"➡️ Следующий этап:\n{info.next_stage.title}\n\n"
-            f"Подтвердите перевод:"
+        confirmation_text = t(
+            lang, "mentor.move_stage.confirm_title",
+            student_name=student_name,
+            current_stage_title=info.current_stage.title,
+            next_stage_title=info.next_stage.title
         )
 
         buttons = [
             [
-                InlineKeyboardButton(text="✅ Подтвердить", callback_data=f"confirm_move:{student_id}"),
-                InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_move:{student_id}"),
+                InlineKeyboardButton(text=t(lang, "mentor.common.buttons.confirm"), callback_data=f"confirm_move:{student_id}"),
+                InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_move:{student_id}"),
             ]
         ]
 
@@ -848,6 +846,7 @@ async def handle_move_to_next_stage_request(callback: CallbackQuery, state: FSMC
 @router.callback_query(MentorStudentViewStates.confirming_next_stage, F.data.startswith("confirm_move:"))
 async def handle_confirm_move_to_next_stage(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of move to next stage."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -858,7 +857,7 @@ async def handle_confirm_move_to_next_stage(callback: CallbackQuery, state: FSMC
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -873,8 +872,7 @@ async def handle_confirm_move_to_next_stage(callback: CallbackQuery, state: FSMC
             next_stage = await progress_service.move_to_next_stage(student_id)
 
             await callback.message.edit_text(
-                f"✅ Ученик успешно переведён на следующий этап!\n\n"
-                f"➡️ Новый этап: {next_stage.title}"
+                t(lang, "mentor.move_stage.success", next_stage_title=next_stage.title)
             )
 
             logger.info(
@@ -893,28 +891,28 @@ async def handle_confirm_move_to_next_stage(callback: CallbackQuery, state: FSMC
             )
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except ProgressStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except AlreadyOnFinalStageError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже находится на финальном этапе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.already_final_simple"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except MoveToNextStageError as e:
             logger.error("Failed to move student to next stage", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось перевести ученика на следующий этап.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.move_stage.error_move"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -923,20 +921,22 @@ async def handle_confirm_move_to_next_stage(callback: CallbackQuery, state: FSMC
 @router.callback_query(MentorStudentViewStates.confirming_next_stage, F.data.startswith("cancel_move:"))
 async def handle_cancel_move_to_next_stage(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of move to next stage."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Перевод отменён.")
+    await callback.message.edit_text(t(lang, "mentor.move_stage.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("select_stage:"))
 async def handle_select_stage_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to select stage manually."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -947,7 +947,7 @@ async def handle_select_stage_request(callback: CallbackQuery, state: FSMContext
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.manual_stage.access_denied_mentor"))
             return
 
         # Get available stages
@@ -956,28 +956,28 @@ async def handle_select_stage_request(callback: CallbackQuery, state: FSMContext
             stages = await progress_service.get_available_stages(student_id)
         except ProgressStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except StudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except Exception as e:
             logger.error("Failed to get available stages", error=str(e))
             await callback.message.edit_text(
-                "❌ Не удалось получить список этапов.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.error_list"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not stages:
             await callback.message.edit_text(
-                "❌ Нет доступных этапов в направлении ученика.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.empty_list"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -992,12 +992,11 @@ async def handle_select_stage_request(callback: CallbackQuery, state: FSMContext
             ])
 
         buttons.append([
-            InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_select:{student_id}")
+            InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_select:{student_id}")
         ])
 
         await callback.message.edit_text(
-            "🎯 Выбор этапа вручную\n\n"
-            "Выберите этап для ученика:",
+            t(lang, "mentor.manual_stage.select_prompt"),
             reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         )
 
@@ -1008,6 +1007,7 @@ async def handle_select_stage_request(callback: CallbackQuery, state: FSMContext
 @router.callback_query(MentorStudentViewStates.selecting_manual_stage, F.data.startswith("stage:"))
 async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle stage selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     parts = callback.data.split(":", 2)
@@ -1020,7 +1020,7 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -1038,8 +1038,8 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
 
             if not student:
                 await callback.message.edit_text(
-                    "❌ Ученик не найден.",
-                    reply_markup=get_mentor_menu_keyboard(),
+                    t(lang, "mentor.manual_stage.not_found"),
+                    reply_markup=get_mentor_menu_keyboard(lang),
                 )
                 await state.clear()
                 return
@@ -1052,8 +1052,8 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
 
             if not progress:
                 await callback.message.edit_text(
-                    "❌ У ученика нет записи о прогрессе.",
-                    reply_markup=get_mentor_menu_keyboard(),
+                    t(lang, "mentor.manual_stage.no_progress"),
+                    reply_markup=get_mentor_menu_keyboard(lang),
                 )
                 await state.clear()
                 return
@@ -1072,8 +1072,8 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
 
             if not target_stage:
                 await callback.message.edit_text(
-                    "❌ Выбранный этап не найден.",
-                    reply_markup=get_mentor_menu_keyboard(),
+                    t(lang, "mentor.manual_stage.error_stage_not_found"),
+                    reply_markup=get_mentor_menu_keyboard(lang),
                 )
                 await state.clear()
                 return
@@ -1081,9 +1081,8 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
             # Check if already on this stage
             if progress.current_stage_id == stage_id:
                 await callback.message.edit_text(
-                    f"ℹ️ Ученик уже находится на этом этапе.\n\n"
-                    f"Текущий этап: {current_stage.title}",
-                    reply_markup=get_mentor_menu_keyboard(),
+                    t(lang, "mentor.manual_stage.already_on_stage", current_stage_title=current_stage.title),
+                    reply_markup=get_mentor_menu_keyboard(lang),
                 )
                 await state.clear()
                 return
@@ -1093,22 +1092,21 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
             if student.last_name:
                 student_name += f" {student.last_name}"
 
-            confirmation_text = (
-                f"🎯 Ручной выбор этапа\n\n"
-                f"👤 Ученик: {student_name}\n\n"
-                f"📍 Текущий этап:\n{current_stage.title}\n\n"
-                f"➡️ Новый этап:\n{target_stage.title}\n\n"
-                f"Подтвердите перевод:"
+            confirmation_text = t(
+                lang, "mentor.manual_stage.confirm_title",
+                student_name=student_name,
+                current_stage_title=current_stage.title,
+                target_stage_title=target_stage.title
             )
 
             buttons = [
                 [
                     InlineKeyboardButton(
-                        text="✅ Подтвердить",
+                        text=t(lang, "mentor.common.buttons.confirm"),
                         callback_data=f"confirm_manual:{student_id}:{stage_id}"
                     ),
                     InlineKeyboardButton(
-                        text="❌ Отмена",
+                        text=t(lang, "mentor.common.buttons.cancel"),
                         callback_data=f"cancel_manual:{student_id}"
                     ),
                 ]
@@ -1125,8 +1123,8 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
         except Exception as e:
             logger.error("Failed to prepare stage selection confirmation", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Произошла ошибка при подготовке подтверждения.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.error_prep"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             await state.clear()
 
@@ -1134,20 +1132,23 @@ async def handle_stage_selection(callback: CallbackQuery, state: FSMContext) -> 
 @router.callback_query(MentorStudentViewStates.selecting_manual_stage, F.data.startswith("cancel_select:"))
 async def handle_cancel_stage_selection(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of stage selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Выбор этапа отменён.")
+    await callback.message.edit_text(t(lang, "mentor.manual_stage.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(MentorStudentViewStates.confirming_manual_stage, F.data.startswith("confirm_manual:"))
 async def handle_confirm_manual_stage(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of manual stage selection."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     parts = callback.data.split(":", 2)
@@ -1160,7 +1161,7 @@ async def handle_confirm_manual_stage(callback: CallbackQuery, state: FSMContext
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -1187,8 +1188,7 @@ async def handle_confirm_manual_stage(callback: CallbackQuery, state: FSMContext
             target_stage = await progress_service.move_to_stage(student_id, stage_id)
 
             await callback.message.edit_text(
-                f"✅ Ученик успешно переведён на выбранный этап!\n\n"
-                f"➡️ Новый этап: {target_stage.title}"
+                t(lang, "mentor.manual_stage.success", target_stage_title=target_stage.title)
             )
 
             logger.info(
@@ -1208,38 +1208,38 @@ async def handle_confirm_manual_stage(callback: CallbackQuery, state: FSMContext
                 )
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except ProgressStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StageNotFoundError:
             await callback.message.edit_text(
-                "❌ Выбранный этап не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.error_stage_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StageNotInDirectionError:
             await callback.message.edit_text(
-                "❌ Выбранный этап не принадлежит направлению ученика.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.error_not_in_direction"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except AlreadyOnThisStageError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже находится на этом этапе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.already_on_stage_simple"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except ManualStageSelectionError as e:
             logger.error("Failed to move student to stage manually", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось перевести ученика на выбранный этап.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.manual_stage.error_move"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -1248,11 +1248,13 @@ async def handle_confirm_manual_stage(callback: CallbackQuery, state: FSMContext
 @router.callback_query(MentorStudentViewStates.confirming_manual_stage, F.data.startswith("cancel_manual:"))
 async def handle_cancel_manual_stage(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of manual stage selection."""
+    lang = callback.from_user.language_code or "en"
+    
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Перевод отменён.")
+    await callback.message.edit_text(t(lang, "mentor.manual_stage.cancel"))
     await state.clear()
 
     # Show card again
@@ -1264,6 +1266,7 @@ async def handle_change_deadline_request(callback: CallbackQuery, state: FSMCont
     """Handle request to change current stage deadline."""
     await callback.answer()
 
+    lang = callback.from_user.language_code or "en"
     student_id = int(callback.data.split(":", 1)[1])
 
     async with get_session() as session:
@@ -1272,7 +1275,7 @@ async def handle_change_deadline_request(callback: CallbackQuery, state: FSMCont
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied"))
             return
 
         # Get current stage and deadline
@@ -1283,21 +1286,21 @@ async def handle_change_deadline_request(callback: CallbackQuery, state: FSMCont
             )
         except DeadlineStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except DeadlineStudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except Exception as e:
             logger.error("Failed to get current stage deadline", error=str(e))
             await callback.message.edit_text(
-                "❌ Не удалось получить информацию о дедлайне.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.error_get_info"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -1305,47 +1308,44 @@ async def handle_change_deadline_request(callback: CallbackQuery, state: FSMCont
         from datetime import date, timedelta
 
         today = date.today()
-        deadline_text = (
-            f"📅 Изменение дедлайна текущего этапа\n\n"
-            f"📍 Текущий этап: {current_stage.title}\n"
-        )
+        deadline_text = t(lang, "mentor.deadline_management.title", stage_title=current_stage.title) + "\n\n"
 
         if current_deadline:
             deadline_str = current_deadline.strftime("%d.%m.%Y")
-            deadline_text += f"⏰ Текущий дедлайн: {deadline_str}\n\n"
+            deadline_text += t(lang, "mentor.deadline_management.current_val", deadline_date=deadline_str) + "\n\n"
         else:
-            deadline_text += "⏰ Дедлайн не установлен\n\n"
+            deadline_text += t(lang, "mentor.deadline_management.no_deadline") + "\n\n"
 
-        deadline_text += "Выберите новый дедлайн:"
+        deadline_text += t(lang, "mentor.deadline_management.prompt")
 
         buttons = [
             [
                 InlineKeyboardButton(
-                    text=f"📅 +3 дня ({(today + timedelta(days=3)).strftime('%d.%m')})",
+                    text=t(lang, "mentor.deadline.options.plus_3", date=(today + timedelta(days=3)).strftime('%d.%m')),
                     callback_data=f"deadline_days:{student_id}:3"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text=f"📅 +7 дней ({(today + timedelta(days=7)).strftime('%d.%m')})",
+                    text=t(lang, "mentor.deadline.options.plus_7", date=(today + timedelta(days=7)).strftime('%d.%m')),
                     callback_data=f"deadline_days:{student_id}:7"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text=f"📅 +14 дней ({(today + timedelta(days=14)).strftime('%d.%m')})",
+                    text=t(lang, "mentor.deadline.options.plus_14", date=(today + timedelta(days=14)).strftime('%d.%m')),
                     callback_data=f"deadline_days:{student_id}:14"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="📝 Своя дата",
+                    text=t(lang, "mentor.deadline.options.custom"),
                     callback_data=f"deadline_custom:{student_id}"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(lang, "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_deadline:{student_id}"
                 )
             ],
@@ -1380,16 +1380,13 @@ async def handle_deadline_days_selection(callback: CallbackQuery, state: FSMCont
 @router.callback_query(MentorStudentViewStates.selecting_deadline_option, F.data.startswith("deadline_custom:"))
 async def handle_deadline_custom_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request for custom deadline date."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text(
-        "📝 Введите дату дедлайна\n\n"
-        "Формат: ДД.ММ.ГГГГ\n"
-        "Например: 25.12.2026"
-    )
-
+    await callback.message.edit_text(t(lang, "mentor.deadline_management.custom_prompt"))
+    
     await state.update_data(student_id=student_id)
     await state.set_state(MentorStudentViewStates.waiting_for_custom_deadline)
 
@@ -1397,8 +1394,9 @@ async def handle_deadline_custom_request(callback: CallbackQuery, state: FSMCont
 @router.message(MentorStudentViewStates.waiting_for_custom_deadline)
 async def handle_custom_deadline_input(message: Message, state: FSMContext) -> None:
     """Handle custom deadline date input."""
+    lang = message.from_user.language_code or "en"
     if not message.text:
-        await message.answer("Пожалуйста, отправьте текстовое сообщение с датой.")
+        await message.answer(t(lang, "mentor.deadline_management.error_no_msg"))
         return
 
     date_str = message.text.strip()
@@ -1409,31 +1407,21 @@ async def handle_custom_deadline_input(message: Message, state: FSMContext) -> N
     try:
         new_deadline = datetime.strptime(date_str, "%d.%m.%Y").date()
     except ValueError:
-        await message.answer(
-            "❌ Неверный формат даты.\n\n"
-            "Используйте формат: ДД.ММ.ГГГГ\n"
-            "Например: 25.12.2026"
-        )
+        await message.answer(t(lang, "mentor.deadline_management.error_format"))
         return
 
     # Validate date is not in the past
     from datetime import date
 
     if new_deadline < date.today():
-        await message.answer(
-            "❌ Дата не может быть в прошлом.\n\n"
-            "Введите дату в будущем."
-        )
+        await message.answer(t(lang, "mentor.deadline_management.error_past"))
         return
 
     data = await state.get_data()
     student_id = data.get("student_id")
 
     if not student_id:
-        await message.answer(
-            "❌ Ошибка: данные сессии потеряны. Начните заново.",
-            reply_markup=get_mentor_menu_keyboard(),
-        )
+        await message.answer(t(lang, "mentor.deadline_management.error_session"), reply_markup=get_mentor_menu_keyboard(lang))
         await state.clear()
         return
 
@@ -1445,6 +1433,7 @@ async def show_deadline_confirmation(
     callback: CallbackQuery, state: FSMContext, student_id: int, new_deadline: date
 ) -> None:
     """Show deadline change confirmation (for callback)."""
+    lang = callback.from_user.language_code or "en"
     async with get_session() as session:
         deadline_service = MentorDeadlineService(session)
         try:
@@ -1453,26 +1442,23 @@ async def show_deadline_confirmation(
             )
 
             deadline_str = new_deadline.strftime("%d.%m.%Y")
-            confirmation_text = (
-                f"📅 Подтверждение изменения дедлайна\n\n"
-                f"📍 Этап: {current_stage.title}\n"
-            )
+            confirmation_text = t(lang, "mentor.deadline_management.confirm_title", stage_title=current_stage.title) + "\n\n"
 
             if current_deadline:
                 old_deadline_str = current_deadline.strftime("%d.%m.%Y")
-                confirmation_text += f"⏰ Текущий дедлайн: {old_deadline_str}\n"
+                confirmation_text += t(lang, "mentor.deadline_management.confirm_current", old_deadline_str=old_deadline_str) + "\n"
 
-            confirmation_text += f"➡️ Новый дедлайн: {deadline_str}\n\n"
-            confirmation_text += "Подтвердите изменение:"
+            confirmation_text += t(lang, "mentor.deadline_management.confirm_new", new_deadline_str=deadline_str) + "\n\n"
+            confirmation_text += t(lang, "mentor.deadline_management.confirm_prompt")
 
             buttons = [
                 [
                     InlineKeyboardButton(
-                        text="✅ Подтвердить",
+                        text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                         callback_data=f"confirm_deadline:{student_id}:{new_deadline.isoformat()}"
                     ),
                     InlineKeyboardButton(
-                        text="❌ Отмена",
+                        text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                         callback_data=f"cancel_deadline:{student_id}"
                     ),
                 ]
@@ -1489,8 +1475,8 @@ async def show_deadline_confirmation(
         except Exception as e:
             logger.error("Failed to show deadline confirmation", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Произошла ошибка.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.error_prep"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             await state.clear()
 
@@ -1499,6 +1485,7 @@ async def show_deadline_confirmation_message(
     message: Message, state: FSMContext, student_id: int, new_deadline: date
 ) -> None:
     """Show deadline change confirmation (for message)."""
+    lang = message.from_user.language_code or "en"
     async with get_session() as session:
         deadline_service = MentorDeadlineService(session)
         try:
@@ -1507,26 +1494,23 @@ async def show_deadline_confirmation_message(
             )
 
             deadline_str = new_deadline.strftime("%d.%m.%Y")
-            confirmation_text = (
-                f"📅 Подтверждение изменения дедлайна\n\n"
-                f"📍 Этап: {current_stage.title}\n"
-            )
+            confirmation_text = t(lang, "mentor.deadline_management.confirm_title", stage_title=current_stage.title) + "\n\n"
 
             if current_deadline:
                 old_deadline_str = current_deadline.strftime("%d.%m.%Y")
-                confirmation_text += f"⏰ Текущий дедлайн: {old_deadline_str}\n"
+                confirmation_text += t(lang, "mentor.deadline_management.confirm_current", old_deadline_str=old_deadline_str) + "\n"
 
-            confirmation_text += f"➡️ Новый дедлайн: {deadline_str}\n\n"
-            confirmation_text += "Подтвердите изменение:"
+            confirmation_text += t(lang, "mentor.deadline_management.confirm_new", new_deadline_str=deadline_str) + "\n\n"
+            confirmation_text += t(lang, "mentor.deadline_management.confirm_prompt")
 
             buttons = [
                 [
                     InlineKeyboardButton(
-                        text="✅ Подтвердить",
+                        text=t(message.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                         callback_data=f"confirm_deadline:{student_id}:{new_deadline.isoformat()}"
                     ),
                     InlineKeyboardButton(
-                        text="❌ Отмена",
+                        text=t(message.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                         callback_data=f"cancel_deadline:{student_id}"
                     ),
                 ]
@@ -1543,8 +1527,8 @@ async def show_deadline_confirmation_message(
         except Exception as e:
             logger.error("Failed to show deadline confirmation", error=str(e), exc_info=True)
             await message.answer(
-                "❌ Произошла ошибка.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.error_prep"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             await state.clear()
 
@@ -1553,20 +1537,22 @@ async def show_deadline_confirmation_message(
 @router.callback_query(MentorStudentViewStates.confirming_deadline, F.data.startswith("cancel_deadline:"))
 async def handle_cancel_deadline(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of deadline change."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Изменение дедлайна отменено.")
+    await callback.message.edit_text(t(lang, "mentor.deadline_management.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(MentorStudentViewStates.confirming_deadline, F.data.startswith("confirm_deadline:"))
 async def handle_confirm_deadline(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of deadline change."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     parts = callback.data.split(":", 2)
@@ -1583,7 +1569,7 @@ async def handle_confirm_deadline(callback: CallbackQuery, state: FSMContext) ->
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -1605,9 +1591,7 @@ async def handle_confirm_deadline(callback: CallbackQuery, state: FSMContext) ->
 
             deadline_str = new_deadline.strftime("%d.%m.%Y")
             await callback.message.edit_text(
-                f"✅ Дедлайн успешно изменён!\n\n"
-                f"📍 Этап: {current_stage.title}\n"
-                f"📅 Новый дедлайн: {deadline_str}"
+                t(lang, "mentor.deadline_management.success", stage_title=current_stage.title, deadline_str=deadline_str)
             )
 
             logger.info(
@@ -1628,28 +1612,28 @@ async def handle_confirm_deadline(callback: CallbackQuery, state: FSMContext) ->
                 )
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except DeadlineStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except DeadlineStudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except InvalidDeadlineDateError:
             await callback.message.edit_text(
-                "❌ Некорректная дата дедлайна.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.error_format"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except DeadlineManagementError as e:
             logger.error("Failed to set deadline", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось изменить дедлайн.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.error_change"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -1658,6 +1642,7 @@ async def handle_confirm_deadline(callback: CallbackQuery, state: FSMContext) ->
 @router.callback_query(F.data.startswith("bulk_deadlines:"))
 async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to set bulk deadlines for all stages."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -1668,7 +1653,7 @@ async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMConte
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied"))
             return
 
         # Calculate deadlines for all stages
@@ -1679,27 +1664,27 @@ async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMConte
             )
         except DeadlineStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except DeadlineStudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except NoStagesFoundError:
             await callback.message.edit_text(
-                "❌ Не найдено этапов для направления ученика.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.bulk_deadlines.error_stages_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
         except Exception as e:
             logger.error("Failed to calculate bulk deadlines", error=str(e))
             await callback.message.edit_text(
-                "❌ Не удалось рассчитать дедлайны.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.bulk_deadlines.error_set"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -1708,19 +1693,17 @@ async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMConte
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        preview_text = (
-            f"📋 Установка дедлайнов для всех этапов\n\n"
-            f"👤 Ученик: {student_name}\n"
-            f"📚 Направление: {direction.name}\n\n"
-            f"Рассчитанные дедлайны:\n\n"
+        preview_text = t(
+            lang, "mentor.bulk_deadlines.preview_title",
+            student_name=student_name,
+            direction_name=direction.name
         )
 
         for preview in previews:
             deadline_str = preview.calculated_deadline.strftime("%d.%m.%Y")
-            preview_text += f"📍 {preview.stage.title}\n"
-            preview_text += f"   📅 {deadline_str}\n\n"
+            preview_text += t(lang, "mentor.bulk_deadlines.preview_item", stage_title=preview.stage.title, deadline_date=deadline_str) + "\n"
 
-        preview_text += "Подтвердите установку дедлайнов:"
+        preview_text += t(lang, "mentor.bulk_deadlines.confirm_prompt")
 
         # Store preview data for confirmation
         stage_deadlines = [
@@ -1731,11 +1714,11 @@ async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMConte
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="✅ Подтвердить",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                     callback_data=f"confirm_bulk:{student_id}"
                 ),
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_bulk:{student_id}"
                 ),
             ]
@@ -1753,6 +1736,7 @@ async def handle_bulk_deadlines_request(callback: CallbackQuery, state: FSMConte
 @router.callback_query(MentorStudentViewStates.confirming_bulk_deadlines, F.data.startswith("confirm_bulk:"))
 async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of bulk deadlines."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -1761,10 +1745,7 @@ async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMConte
     stage_deadlines_iso = data.get("stage_deadlines", [])
 
     if not stage_deadlines_iso:
-        await callback.message.edit_text(
-            "❌ Ошибка: данные дедлайнов потеряны. Начните заново.",
-            reply_markup=get_mentor_menu_keyboard(),
-        )
+        await callback.message.edit_text(t(lang, "mentor.deadline_management.error_session"), reply_markup=get_mentor_menu_keyboard(lang))
         await state.clear()
         return
 
@@ -1780,7 +1761,7 @@ async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMConte
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -1807,10 +1788,7 @@ async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMConte
                 student_id, stage_deadlines
             )
 
-            await callback.message.edit_text(
-                f"✅ Дедлайны успешно установлены!\n\n"
-                f"Установлено дедлайнов: {count}"
-            )
+            await callback.message.edit_text(t(lang, "mentor.bulk_deadlines.success", count=count))
 
             logger.info(
                 "Bulk deadlines set",
@@ -1833,23 +1811,23 @@ async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMConte
                 )
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except DeadlineStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except DeadlineStudentHasNoProgressError:
             await callback.message.edit_text(
-                "❌ У ученика нет записи о прогрессе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.deadline_management.no_progress"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except DeadlineManagementError as e:
             logger.error("Failed to set bulk deadlines", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось установить дедлайны.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.bulk_deadlines.error_set"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -1858,20 +1836,22 @@ async def handle_confirm_bulk_deadlines(callback: CallbackQuery, state: FSMConte
 @router.callback_query(MentorStudentViewStates.confirming_bulk_deadlines, F.data.startswith("cancel_bulk:"))
 async def handle_cancel_bulk_deadlines(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of bulk deadlines."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Установка дедлайнов отменена.")
+    await callback.message.edit_text(t(lang, "mentor.bulk_deadlines.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("dropout:"))
 async def handle_dropout_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to dropout student."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -1882,7 +1862,7 @@ async def handle_dropout_request(callback: CallbackQuery, state: FSMContext) -> 
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         # Get student info
@@ -1896,43 +1876,38 @@ async def handle_dropout_request(callback: CallbackQuery, state: FSMContext) -> 
 
         if not student:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not student.is_active:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже отчислен.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
-
+        
         # Show confirmation
         student_name = student.first_name
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        confirmation_text = (
-            f"❌ Отчисление ученика\n\n"
-            f"👤 Ученик: {student_name}\n\n"
-            f"⚠️ Внимание:\n"
-            f"• Ученик будет отчислен\n"
-            f"• Все данные (прогресс, отчёты, задачи) сохранятся\n"
-            f"• Ученик не сможет использовать активные функции бота\n\n"
-            f"Подтвердите отчисление:"
-        )
+        confirmation_text = t(lang, "mentor.dropout.confirm_title", student_name=student_name) + "\n\n"
+        confirmation_text += t(lang, "mentor.dropout.attention_header") + "\n"
+        confirmation_text += t(lang, "mentor.dropout.attention_items") + "\n\n"
+        confirmation_text += t(lang, "mentor.dropout.confirm_prompt")
 
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="✅ Подтвердить отчисление",
+                    text=t(callback.from_user.language_code or "ru", "mentor.dropout.button_confirm"),
                     callback_data=f"confirm_dropout:{student_id}"
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_dropout:{student_id}"
                 ),
             ],
@@ -1950,6 +1925,7 @@ async def handle_dropout_request(callback: CallbackQuery, state: FSMContext) -> 
 @router.callback_query(MentorStudentViewStates.confirming_dropout, F.data.startswith("confirm_dropout:"))
 async def handle_confirm_dropout(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of student dropout."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -1960,7 +1936,7 @@ async def handle_confirm_dropout(callback: CallbackQuery, state: FSMContext) -> 
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -1974,9 +1950,7 @@ async def handle_confirm_dropout(callback: CallbackQuery, state: FSMContext) -> 
                 student_name += f" {student.last_name}"
 
             await callback.message.edit_text(
-                f"✅ Ученик отчислен\n\n"
-                f"👤 {student_name}\n\n"
-                f"Все данные сохранены."
+                t(lang, "mentor.dropout.success", student_name=student_name)
             )
 
             logger.info(
@@ -1990,23 +1964,23 @@ async def handle_confirm_dropout(callback: CallbackQuery, state: FSMContext) -> 
             await notification_service.notify_student_dropped(student=student)
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except StatusStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentAlreadyInactiveError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже отчислен.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentStatusManagementError as e:
             logger.error("Failed to dropout student", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось отчислить ученика.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.dropout.error_set"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -2015,20 +1989,22 @@ async def handle_confirm_dropout(callback: CallbackQuery, state: FSMContext) -> 
 @router.callback_query(MentorStudentViewStates.confirming_dropout, F.data.startswith("cancel_dropout:"))
 async def handle_cancel_dropout(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of student dropout."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Отчисление отменено.")
+    await callback.message.edit_text(t(lang, "mentor.dropout.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("offer_completion:"))
 async def handle_offer_completion_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to complete student with offer."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2039,7 +2015,7 @@ async def handle_offer_completion_request(callback: CallbackQuery, state: FSMCon
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         # Get student info
@@ -2053,26 +2029,23 @@ async def handle_offer_completion_request(callback: CallbackQuery, state: FSMCon
 
         if not student:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not student.is_active:
             await callback.message.edit_text(
-                "ℹ️ Ученик неактивен (отчислен). Завершение с оффером доступно только для активных учеников.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.inactive_offer"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if student.offer_received_at is not None:
             offer_date = student.offer_received_at.strftime("%d.%m.%Y")
             await callback.message.edit_text(
-                f"ℹ️ Ученик уже завершён с оффером.\n\n"
-                f"🏢 Компания: {student.offer_company}\n"
-                f"💼 Позиция: {student.offer_position}\n"
-                f"📅 Дата получения: {offer_date}",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.offer_completion.already_done", student_offer_company=student.offer_company, student_offer_position=student.offer_position, offer_date=offer_date),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -2081,11 +2054,7 @@ async def handle_offer_completion_request(callback: CallbackQuery, state: FSMCon
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        await callback.message.edit_text(
-            f"✅ Завершение с оффером\n\n"
-            f"👤 Ученик: {student_name}\n\n"
-            f"Введите название компании:"
-        )
+        await callback.message.edit_text(t(lang, "mentor.offer_completion.prompt_company", student_name=student_name)) # This line is already translated
 
         await state.update_data(student_id=student_id)
         await state.set_state(MentorStudentViewStates.waiting_for_company)
@@ -2094,50 +2063,43 @@ async def handle_offer_completion_request(callback: CallbackQuery, state: FSMCon
 @router.message(MentorStudentViewStates.waiting_for_company)
 async def handle_company_input(message: Message, state: FSMContext) -> None:
     """Handle company name input."""
+    lang = message.from_user.language_code or "en"
     if not message.text:
-        await message.answer("Пожалуйста, отправьте текстовое сообщение с названием компании.")
+        await message.answer(t(lang, "mentor.offer_completion.error_no_msg_company"))
         return
 
     company = message.text.strip()
 
     if not company:
-        await message.answer("Название компании не может быть пустым. Введите название компании:")
+        await message.answer(t(lang, "mentor.offer_completion.error_empty_company"))
         return
 
     if len(company) > 500:
-        await message.answer(
-            "Название компании слишком длинное (максимум 500 символов). Введите название компании:"
-        )
+        await message.answer(t(lang, "mentor.offer_completion.error_too_long_company"))
         return
 
-    # Store company and ask for position
-    await state.update_data(company=company)
-
-    await message.answer(
-        f"🏢 Компания: {company}\n\n"
-        f"Теперь введите название позиции:"
-    )
-
+    await state.update_data(company=company) # Store company and ask for position
+    await message.answer(t(lang, "mentor.offer_completion.prompt_position", company=company))
     await state.set_state(MentorStudentViewStates.waiting_for_position)
 
 
 @router.message(MentorStudentViewStates.waiting_for_position)
 async def handle_position_input(message: Message, state: FSMContext) -> None:
     """Handle position title input."""
+    lang = message.from_user.language_code or "en"
+    
     if not message.text:
-        await message.answer("Пожалуйста, отправьте текстовое сообщение с названием позиции.")
+        await message.answer(t(lang, "mentor.offer_completion.error_no_msg_position"))
         return
 
     position = message.text.strip()
 
     if not position:
-        await message.answer("Название позиции не может быть пустым. Введите название позиции:")
+        await message.answer(t(lang, "mentor.offer_completion.error_empty_position"))
         return
 
     if len(position) > 500:
-        await message.answer(
-            "Название позиции слишком длинное (максимум 500 символов). Введите название позиции:"
-        )
+        await message.answer(t(lang, "mentor.offer_completion.error_too_long_position"))
         return
 
     # Store position and show confirmation
@@ -2148,10 +2110,7 @@ async def handle_position_input(message: Message, state: FSMContext) -> None:
     company = data.get("company")
 
     if not student_id or not company:
-        await message.answer(
-            "❌ Ошибка: данные сессии потеряны. Начните заново.",
-            reply_markup=get_mentor_menu_keyboard(),
-        )
+        await message.answer(t(lang, "mentor.deadline_management.error_session"), reply_markup=get_mentor_menu_keyboard(lang))
         await state.clear()
         return
 
@@ -2166,10 +2125,7 @@ async def handle_position_input(message: Message, state: FSMContext) -> None:
         student = result.scalar_one_or_none()
 
         if not student:
-            await message.answer(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
-            )
+            await message.answer(t(lang, "mentor.status_errors.student_not_found"), reply_markup=get_mentor_menu_keyboard(lang))
             await state.clear()
             return
 
@@ -2177,24 +2133,23 @@ async def handle_position_input(message: Message, state: FSMContext) -> None:
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        confirmation_text = (
-            f"✅ Подтверждение завершения с оффером\n\n"
-            f"👤 Ученик: {student_name}\n"
-            f"🏢 Компания: {company}\n"
-            f"💼 Позиция: {position}\n\n"
-            f"Подтвердите завершение:"
+        confirmation_text = t(
+            lang, "mentor.offer_completion.confirm_title",
+            student_name=student_name,
+            company=company,
+            position=position
         )
 
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="✅ Подтвердить",
+                    text=t(message.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                     callback_data=f"confirm_offer:{student_id}"
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(message.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_offer:{student_id}"
                 ),
             ],
@@ -2211,6 +2166,7 @@ async def handle_position_input(message: Message, state: FSMContext) -> None:
 @router.callback_query(MentorStudentViewStates.confirming_offer_completion, F.data.startswith("confirm_offer:"))
 async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of offer completion."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2220,10 +2176,7 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
     position = data.get("position")
 
     if not company or not position:
-        await callback.message.edit_text(
-            "❌ Ошибка: данные оффера потеряны. Начните заново.",
-            reply_markup=get_mentor_menu_keyboard(),
-        )
+        await callback.message.edit_text(t(lang, "mentor.offer_completion.error_session"), reply_markup=get_mentor_menu_keyboard(lang))
         await state.clear()
         return
 
@@ -2233,7 +2186,7 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -2251,12 +2204,13 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
             offer_date = student.offer_received_at.strftime("%d.%m.%Y")
 
             await callback.message.edit_text(
-                f"✅ Ученик успешно завершён с оффером!\n\n"
-                f"👤 {student_name}\n"
-                f"🏢 Компания: {company}\n"
-                f"💼 Позиция: {position}\n"
-                f"📅 Дата: {offer_date}\n\n"
-                f"Поздравляем с успешным завершением!"
+                t(
+                    lang, "mentor.offer_completion.success",
+                    student_name=student_name,
+                    company=company,
+                    position=position,
+                    offer_date=offer_date
+                )
             )
 
             logger.info(
@@ -2275,7 +2229,7 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
                 position=position,
             )
             card = await MentorStudentService(session).get_student_card(student_id)
-            direction_name = card.direction.name if card else "Неизвестно"
+            direction_name = card.direction.name if card else t(lang, "mentor.common.unknown")
             await notification_service.notify_offer_broadcast(
                 student_name=student_name,
                 direction_name=direction_name,
@@ -2286,28 +2240,28 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
             )
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except OfferCompletionStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentInactiveError:
             await callback.message.edit_text(
-                "❌ Ученик неактивен (отчислен).",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.inactive_offer"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentAlreadyCompletedError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже завершён с оффером.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.offer_completion.already_done_simple"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except OfferCompletionError as e:
             logger.error("Failed to complete student with offer", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось завершить ученика с оффером.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.offer_completion.error_change"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -2316,20 +2270,22 @@ async def handle_confirm_offer_completion(callback: CallbackQuery, state: FSMCon
 @router.callback_query(MentorStudentViewStates.confirming_offer_completion, F.data.startswith("cancel_offer:"))
 async def handle_cancel_offer_completion(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of offer completion."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Завершение с оффером отменено.")
+    await callback.message.edit_text(t(lang, "mentor.offer_completion.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("pause:"))
 async def handle_pause_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to pause student."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2340,7 +2296,7 @@ async def handle_pause_request(callback: CallbackQuery, state: FSMContext) -> No
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         # Get student info
@@ -2354,22 +2310,22 @@ async def handle_pause_request(callback: CallbackQuery, state: FSMContext) -> No
 
         if not student:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not student.is_active:
             await callback.message.edit_text(
-                "ℹ️ Ученик неактивен (отчислен). Постановка на паузу доступна только для активных учеников.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if student.is_paused:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже на паузе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_paused"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -2378,27 +2334,21 @@ async def handle_pause_request(callback: CallbackQuery, state: FSMContext) -> No
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        confirmation_text = (
-            f"⏸ Постановка на паузу\n\n"
-            f"👤 Ученик: {student_name}\n\n"
-            f"⚠️ Внимание:\n"
-            f"• Ученик будет поставлен на паузу\n"
-            f"• Все данные (прогресс, отчёты, задачи) сохранятся\n"
-            f"• Ученик не сможет отправлять отчёты и использовать активные функции\n"
-            f"• Вы сможете возобновить ученика позже\n\n"
-            f"Подтвердите постановку на паузу:"
-        )
+        confirmation_text = t(lang, "mentor.pause.confirm_title", student_name=student_name) + "\n\n"
+        confirmation_text += t(lang, "mentor.pause.attention_header") + "\n"
+        confirmation_text += t(lang, "mentor.pause.attention_items") + "\n\n"
+        confirmation_text += t(lang, "mentor.pause.confirm_prompt")
 
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="✅ Подтвердить",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                     callback_data=f"confirm_pause:{student_id}"
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_pause:{student_id}"
                 ),
             ],
@@ -2416,6 +2366,7 @@ async def handle_pause_request(callback: CallbackQuery, state: FSMContext) -> No
 @router.callback_query(MentorStudentViewStates.confirming_pause, F.data.startswith("confirm_pause:"))
 async def handle_confirm_pause(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of student pause."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2426,7 +2377,7 @@ async def handle_confirm_pause(callback: CallbackQuery, state: FSMContext) -> No
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -2440,9 +2391,7 @@ async def handle_confirm_pause(callback: CallbackQuery, state: FSMContext) -> No
                 student_name += f" {student.last_name}"
 
             await callback.message.edit_text(
-                f"⏸ Ученик поставлен на паузу\n\n"
-                f"👤 {student_name}\n\n"
-                f"Все данные сохранены. Вы можете возобновить ученика позже."
+                t(lang, "mentor.pause.success", student_name=student_name)
             )
 
             logger.info(
@@ -2456,28 +2405,28 @@ async def handle_confirm_pause(callback: CallbackQuery, state: FSMContext) -> No
             await notification_service.notify_student_paused(student=student)
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except PauseResumeStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except PauseResumeStudentInactiveError:
             await callback.message.edit_text(
-                "❌ Ученик неактивен (отчислен).",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentAlreadyPausedError:
             await callback.message.edit_text(
-                "ℹ️ Ученик уже на паузе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_paused"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except PauseResumeError as e:
             logger.error("Failed to pause student", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось поставить ученика на паузу.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.pause.error_set"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -2486,20 +2435,22 @@ async def handle_confirm_pause(callback: CallbackQuery, state: FSMContext) -> No
 @router.callback_query(MentorStudentViewStates.confirming_pause, F.data.startswith("cancel_pause:"))
 async def handle_cancel_pause(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of student pause."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Постановка на паузу отменена.")
+    await callback.message.edit_text(t(lang, "mentor.pause.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("resume:"))
 async def handle_resume_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to resume student."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2510,7 +2461,7 @@ async def handle_resume_request(callback: CallbackQuery, state: FSMContext) -> N
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         # Get student info
@@ -2524,22 +2475,22 @@ async def handle_resume_request(callback: CallbackQuery, state: FSMContext) -> N
 
         if not student:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not student.is_active:
             await callback.message.edit_text(
-                "ℹ️ Ученик неактивен (отчислен). Возобновление доступно только для активных учеников.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
         if not student.is_paused:
             await callback.message.edit_text(
-                "ℹ️ Ученик не на паузе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.not_paused"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
             return
 
@@ -2548,23 +2499,20 @@ async def handle_resume_request(callback: CallbackQuery, state: FSMContext) -> N
         if student.last_name:
             student_name += f" {student.last_name}"
 
-        confirmation_text = (
-            f"▶️ Возобновление ученика\n\n"
-            f"👤 Ученик: {student_name}\n\n"
-            f"Ученик будет возобновлён и сможет снова использовать активные функции бота.\n\n"
-            f"Подтвердите возобновление:"
-        )
+        confirmation_text = t(lang, "mentor.resume.confirm_title", student_name=student_name) + "\n\n"
+        confirmation_text += t(lang, "mentor.resume.attention_items") + "\n\n"
+        confirmation_text += t(lang, "mentor.resume.confirm_prompt")
 
         buttons = [
             [
                 InlineKeyboardButton(
-                    text="✅ Подтвердить",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.confirm"),
                     callback_data=f"confirm_resume:{student_id}"
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="❌ Отмена",
+                    text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"),
                     callback_data=f"cancel_resume:{student_id}"
                 ),
             ],
@@ -2582,6 +2530,7 @@ async def handle_resume_request(callback: CallbackQuery, state: FSMContext) -> N
 @router.callback_query(MentorStudentViewStates.confirming_resume, F.data.startswith("confirm_resume:"))
 async def handle_confirm_resume(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle confirmation of student resume."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2592,7 +2541,7 @@ async def handle_confirm_resume(callback: CallbackQuery, state: FSMContext) -> N
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён.")
+            await callback.message.edit_text(t(lang, "mentor.deadline_management.access_denied_general"))
             await state.clear()
             return
 
@@ -2606,9 +2555,7 @@ async def handle_confirm_resume(callback: CallbackQuery, state: FSMContext) -> N
                 student_name += f" {student.last_name}"
 
             await callback.message.edit_text(
-                f"▶️ Ученик возобновлён\n\n"
-                f"👤 {student_name}\n\n"
-                f"Ученик снова может использовать активные функции бота."
+                t(lang, "mentor.resume.success", student_name=student_name)
             )
 
             logger.info(
@@ -2622,28 +2569,28 @@ async def handle_confirm_resume(callback: CallbackQuery, state: FSMContext) -> N
             await notification_service.notify_student_resumed(student=student)
 
             # Show updated card
-            await show_student_card(callback.message, student_id)
+            await show_student_card(callback.message, student_id, lang=lang)
 
         except PauseResumeStudentNotFoundError:
             await callback.message.edit_text(
-                "❌ Ученик не найден.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.student_not_found"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except PauseResumeStudentInactiveError:
             await callback.message.edit_text(
-                "❌ Ученик неактивен (отчислен).",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.already_dropped"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except StudentNotPausedError:
             await callback.message.edit_text(
-                "ℹ️ Ученик не на паузе.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.status_errors.not_paused"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         except PauseResumeError as e:
             logger.error("Failed to resume student", error=str(e), exc_info=True)
             await callback.message.edit_text(
-                "❌ Не удалось возобновить ученика.",
-                reply_markup=get_mentor_menu_keyboard(),
+                t(lang, "mentor.resume.error_set"),
+                reply_markup=get_mentor_menu_keyboard(lang),
             )
         finally:
             await state.clear()
@@ -2652,15 +2599,16 @@ async def handle_confirm_resume(callback: CallbackQuery, state: FSMContext) -> N
 @router.callback_query(MentorStudentViewStates.confirming_resume, F.data.startswith("cancel_resume:"))
 async def handle_cancel_resume(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of student resume."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Возобновление отменено.")
+    await callback.message.edit_text(t(lang, "mentor.resume.cancel"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 # Task creation handlers
@@ -2669,6 +2617,7 @@ async def handle_cancel_resume(callback: CallbackQuery, state: FSMContext) -> No
 @router.callback_query(F.data.startswith("add_task:"))
 async def handle_add_task_request(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle request to add task to student."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2679,7 +2628,7 @@ async def handle_add_task_request(callback: CallbackQuery, state: FSMContext) ->
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
     # Save student_id to state
@@ -2687,10 +2636,10 @@ async def handle_add_task_request(callback: CallbackQuery, state: FSMContext) ->
     await state.set_state(MentorTaskCreationStates.waiting_for_title)
 
     await callback.message.edit_text(
-        "📌 Создание задачи\n\n"
-        "Введите название задачи:",
+        t(lang, "mentor.tasks.create_title") + "\n\n" +
+        t(lang, "mentor.tasks.create_prompt_title"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+            [InlineKeyboardButton(text=t(callback.from_user.language_code or "ru", "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2699,9 +2648,10 @@ async def handle_add_task_request(callback: CallbackQuery, state: FSMContext) ->
 async def handle_task_title_input(message: Message, state: FSMContext) -> None:
     """Handle task title input."""
     title = message.text.strip()
-
+    lang = message.from_user.language_code or "en"
+    
     if not title:
-        await message.answer("❌ Название задачи не может быть пустым. Попробуйте ещё раз:")
+        await message.answer(t(lang, "mentor.tasks.error_empty_title"))
         return
 
     # Save title
@@ -2712,11 +2662,10 @@ async def handle_task_title_input(message: Message, state: FSMContext) -> None:
     student_id = data["student_id"]
 
     await message.answer(
-        f"✅ Название: {title}\n\n"
-        "Введите описание задачи или нажмите 'Пропустить':",
+        t(lang, "mentor.tasks.create_prompt_description", title=title),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data="skip_task_description")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+                [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.skip"), callback_data="skip_task_description")],
+                [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2724,6 +2673,7 @@ async def handle_task_title_input(message: Message, state: FSMContext) -> None:
 @router.callback_query(MentorTaskCreationStates.waiting_for_description, F.data == "skip_task_description")
 async def handle_skip_task_description(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle skipping task description."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     await state.update_data(description=None)
@@ -2733,10 +2683,10 @@ async def handle_skip_task_description(callback: CallbackQuery, state: FSMContex
     student_id = data["student_id"]
 
     await callback.message.edit_text(
-        "Введите дедлайн в формате ДД.ММ.ГГГГ или нажмите 'Пропустить':",
+        t(lang, "mentor.tasks.create_prompt_deadline"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data="skip_task_deadline")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.skip"), callback_data="skip_task_deadline")],
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2745,7 +2695,8 @@ async def handle_skip_task_description(callback: CallbackQuery, state: FSMContex
 async def handle_task_description_input(message: Message, state: FSMContext) -> None:
     """Handle task description input."""
     description = message.text.strip()
-
+    lang = message.from_user.language_code or "en"
+    
     await state.update_data(description=description)
     await state.set_state(MentorTaskCreationStates.waiting_for_deadline)
 
@@ -2753,11 +2704,11 @@ async def handle_task_description_input(message: Message, state: FSMContext) -> 
     student_id = data["student_id"]
 
     await message.answer(
-        "✅ Описание сохранено\n\n"
-        "Введите дедлайн в формате ДД.ММ.ГГГГ или нажмите 'Пропустить':",
+        t(lang, "mentor.tasks.create_desc_saved") + "\n\n" +
+            t(lang, "mentor.tasks.create_prompt_deadline"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data="skip_task_deadline")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+                [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.skip"), callback_data="skip_task_deadline")],
+                [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2765,6 +2716,7 @@ async def handle_task_description_input(message: Message, state: FSMContext) -> 
 @router.callback_query(MentorTaskCreationStates.waiting_for_deadline, F.data == "skip_task_deadline")
 async def handle_skip_task_deadline(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle skipping task deadline."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     await state.update_data(deadline=None)
@@ -2774,10 +2726,10 @@ async def handle_skip_task_deadline(callback: CallbackQuery, state: FSMContext) 
     student_id = data["student_id"]
 
     await callback.message.edit_text(
-        "Введите заметку для себя (mentor_task) или нажмите 'Пропустить':",
+        t(lang, "mentor.tasks.create_prompt_note"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data="skip_mentor_task")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.skip"), callback_data="skip_mentor_task")],
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2786,6 +2738,7 @@ async def handle_skip_task_deadline(callback: CallbackQuery, state: FSMContext) 
 async def handle_task_deadline_input(message: Message, state: FSMContext) -> None:
     """Handle task deadline input."""
     deadline_str = message.text.strip()
+    lang = message.from_user.language_code or "en"
 
     # Parse deadline
     try:
@@ -2793,7 +2746,7 @@ async def handle_task_deadline_input(message: Message, state: FSMContext) -> Non
         deadline = date(int(year), int(month), int(day))
     except (ValueError, AttributeError):
         await message.answer(
-            "❌ Неверный формат даты. Используйте формат ДД.ММ.ГГГГ (например, 25.12.2026):"
+            t(lang, "mentor.tasks.error_format_deadline")
         )
         return
 
@@ -2804,11 +2757,11 @@ async def handle_task_deadline_input(message: Message, state: FSMContext) -> Non
     student_id = data["student_id"]
 
     await message.answer(
-        f"✅ Дедлайн: {deadline.strftime('%d.%m.%Y')}\n\n"
-        "Введите заметку для себя (mentor_task) или нажмите 'Пропустить':",
+        t(lang, "mentor.tasks.deadline_saved", deadline_date=deadline.strftime('%d.%m.%Y')) + "\n\n" +
+        t(lang, "mentor.tasks.create_prompt_note"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data="skip_mentor_task")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")]
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.skip"), callback_data="skip_mentor_task")],
+            [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")]
         ]),
     )
 
@@ -2833,6 +2786,7 @@ async def handle_mentor_task_input(message: Message, state: FSMContext) -> None:
 
 async def show_task_confirmation(message: Message, state: FSMContext) -> None:
     """Show task confirmation."""
+    lang = message.from_user.language_code or "en"
     data = await state.get_data()
     student_id = data["student_id"]
     title = data["title"]
@@ -2840,23 +2794,23 @@ async def show_task_confirmation(message: Message, state: FSMContext) -> None:
     deadline = data.get("deadline")
     mentor_task = data.get("mentor_task")
 
-    lines = ["📌 Подтверждение создания задачи\n"]
-    lines.append(f"📝 Название: {title}")
+    lines = [t(lang, "mentor.tasks.confirm_title") + "\n"]
+    lines.append(t(lang, "mentor.tasks.view_title_confirm", title=title))
     if description:
-        lines.append(f"📄 Описание: {description}")
+        lines.append(t(lang, "mentor.tasks.view_description_confirm", description=description))
     if deadline:
-        lines.append(f"📅 Дедлайн: {deadline.strftime('%d.%m.%Y')}")
+        lines.append(t(lang, "mentor.tasks.view_deadline_confirm", deadline_date=deadline.strftime('%d.%m.%Y')))
     if mentor_task:
-        lines.append(f"📋 Заметка: {mentor_task}")
+        lines.append(t(lang, "mentor.tasks.view_note_confirm", mentor_task=mentor_task))
 
     await state.set_state(MentorTaskCreationStates.confirming_task)
 
     await message.answer(
-        "\n".join(lines) + "\n\nСоздать задачу?",
+        "\n".join(lines) + "\n\n" + t(lang, "mentor.tasks.view_prompt_confirm"),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="✅ Создать", callback_data="confirm_add_task"),
-                InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel_add_task:{student_id}")
+                InlineKeyboardButton(text=t(lang, "mentor.tasks.buttons.create"), callback_data="confirm_add_task"),
+                InlineKeyboardButton(text=t(lang, "mentor.common.buttons.cancel"), callback_data=f"cancel_add_task:{student_id}")
             ]
         ]),
     )
@@ -2865,6 +2819,7 @@ async def show_task_confirmation(message: Message, state: FSMContext) -> None:
 @router.callback_query(MentorTaskCreationStates.confirming_task, F.data == "confirm_add_task")
 async def handle_confirm_add_task(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle task creation confirmation."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     data = await state.get_data()
@@ -2888,9 +2843,7 @@ async def handle_confirm_add_task(callback: CallbackQuery, state: FSMContext) ->
             )
 
             await callback.message.edit_text(
-                f"✅ Задача создана\n\n"
-                f"📝 {task.title}\n"
-                f"🆔 ID: {task.id}"
+                t(lang, "mentor.tasks.success_create", task_title=task.title, task_id=task.id)
             )
 
             logger.info(
@@ -2901,34 +2854,36 @@ async def handle_confirm_add_task(callback: CallbackQuery, state: FSMContext) ->
             )
 
         except StudentNotFoundError:
-            await callback.message.edit_text("❌ Ученик не найден.")
+            await callback.message.edit_text(t(lang, "mentor.status_errors.student_not_found"))
         except Exception as e:
             logger.error("Failed to create task", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось создать задачу.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_create"))
         finally:
             await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("cancel_add_task:"))
 async def handle_cancel_add_task(callback: CallbackQuery, state: FSMContext) -> None:
     """Handle cancellation of task creation."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
 
-    await callback.message.edit_text("❌ Создание задачи отменено.")
+    await callback.message.edit_text(t(lang, "mentor.tasks.cancel_create"))
     await state.clear()
 
     # Show card again
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 @router.callback_query(F.data.startswith("view_student_tasks:"))
 async def handle_view_student_tasks(callback: CallbackQuery) -> None:
     """Handle viewing student tasks."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -2939,7 +2894,7 @@ async def handle_view_student_tasks(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.student_task import StudentTaskService, StudentNotFoundError
@@ -2950,57 +2905,45 @@ async def handle_view_student_tasks(callback: CallbackQuery) -> None:
 
             if not tasks:
                 await callback.message.edit_text(
-                    "📋 У ученика пока нет задач.",
+                    t(lang, "mentor.tasks.view_empty"),
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                        [InlineKeyboardButton(text="◀️ Назад", callback_data=f"back_to_card:{student_id}")]
+                        [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.back"), callback_data=f"back_to_card:{student_id}")]
                     ]),
                 )
                 return
-
             # Build tasks list with cancel buttons
-            lines = ["📋 Задачи ученика\n"]
+            lines = [t(lang, "mentor.tasks.view_title") + "\n"]
             buttons = []
 
             for i, task in enumerate(tasks, 1):
-                lines.append(f"{i}. {task.title}")
+                lines.append(t(lang, "mentor.tasks.view_item", idx=i, title=task.title))
 
-                # Status emoji
-                if task.status == "done":
-                    status_emoji = "✅"
-                    status_text = "Выполнена"
-                elif task.status == "cancelled":
-                    status_emoji = "❌"
-                    status_text = "Отменена"
-                elif task.status == "overdue":
-                    status_emoji = "⚠️"
-                    status_text = "Просрочена"
-                else:  # open
-                    status_emoji = "📌"
-                    status_text = "Открыта"
+                task_status = task.status if task.status in ("done", "cancelled", "overdue", "open") else "open"
+                status_text = t(lang, f"mentor.tasks.status_{task_status}")
 
-                lines.append(f"   {status_emoji} Статус: {status_text}")
+                lines.append(t(lang, "mentor.tasks.view_status", status_text=status_text))
 
                 if task.deadline:
                     deadline_str = task.deadline.strftime("%d.%m.%Y")
-                    lines.append(f"   📅 Дедлайн: {deadline_str}")
+                    lines.append(t(lang, "mentor.tasks.view_deadline", deadline_date=deadline_str))
 
                 if task.description:
                     desc = task.description
                     if len(desc) > 100:
                         desc = desc[:100] + "..."
-                    lines.append(f"   📄 {desc}")
+                    lines.append(t(lang, "mentor.tasks.view_description", description=desc))
 
                 if task.mentor_task:
                     mentor_note = task.mentor_task
                     if len(mentor_note) > 100:
                         mentor_note = mentor_note[:100] + "..."
-                    lines.append(f"   📋 Заметка: {mentor_note}")
+                    lines.append(t(lang, "mentor.tasks.view_note", mentor_task=mentor_note))
 
                 # Add cancel button for open/overdue tasks
                 if task.status in ("open", "overdue"):
                     buttons.append([
                         InlineKeyboardButton(
-                            text=f"❌ Отменить #{i}",
+                            text=t(lang, "mentor.tasks.buttons.cancel_item", id=i),
                             callback_data=f"cancel_student_task:{task.id}:{student_id}"
                         )
                     ])
@@ -3009,8 +2952,8 @@ async def handle_view_student_tasks(callback: CallbackQuery) -> None:
 
             # Add back button
             buttons.append([
-                InlineKeyboardButton(text="◀️ Назад", callback_data=f"back_to_card:{student_id}")
-            ])
+                InlineKeyboardButton(text=t(lang, "mentor.common.buttons.back"), callback_data=f"back_to_card:{student_id}")
+                ])
 
             await callback.message.edit_text(
                 "\n".join(lines),
@@ -3025,15 +2968,16 @@ async def handle_view_student_tasks(callback: CallbackQuery) -> None:
             )
 
         except StudentNotFoundError:
-            await callback.message.edit_text("❌ Ученик не найден.")
+            await callback.message.edit_text(t(lang, "mentor.status_errors.student_not_found"))
         except Exception as e:
             logger.error("Failed to get student tasks", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось загрузить задачи.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_cancel"))
 
 
 @router.callback_query(F.data.startswith("cancel_student_task:"))
 async def handle_cancel_student_task(callback: CallbackQuery) -> None:
     """Handle cancelling student task."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     parts = callback.data.split(":", 2)
@@ -3046,7 +2990,7 @@ async def handle_cancel_student_task(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.student_task import (
@@ -3061,8 +3005,7 @@ async def handle_cancel_student_task(callback: CallbackQuery) -> None:
             task = await service.cancel_task(task_id)
 
             await callback.message.edit_text(
-                f"✅ Задача отменена\n\n"
-                f"📝 {task.title}"
+                t(lang, "mentor.tasks.success_cancel", task_title=task.title)
             )
 
             logger.info(
@@ -3073,14 +3016,14 @@ async def handle_cancel_student_task(callback: CallbackQuery) -> None:
             )
 
         except TaskNotFoundError:
-            await callback.message.edit_text("❌ Задача не найдена.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_cancel"))
         except TaskAlreadyCancelledError:
-            await callback.message.edit_text("ℹ️ Эта задача уже отменена.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_cancel"))
         except InvalidTaskTransitionError:
-            await callback.message.edit_text("❌ Невозможно отменить выполненную задачу.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_cancel"))
         except Exception as e:
             logger.error("Failed to cancel task", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось отменить задачу.")
+            await callback.message.edit_text(t(lang, "mentor.tasks.error_cancel"))
 
     # Show tasks list again
     await handle_view_student_tasks(callback)
@@ -3089,10 +3032,11 @@ async def handle_cancel_student_task(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("back_to_card:"))
 async def handle_back_to_card(callback: CallbackQuery) -> None:
     """Handle back to student card."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
-    await show_student_card(callback.message, student_id)
+    await show_student_card(callback.message, student_id, lang=lang)
 
 
 # Weekly reports handlers
@@ -3101,6 +3045,7 @@ async def handle_back_to_card(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("view_student_reports:"))
 async def handle_view_student_reports(callback: CallbackQuery) -> None:
     """Handle viewing student weekly reports."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -3111,7 +3056,7 @@ async def handle_view_student_reports(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.mentor_weekly_reports import (
@@ -3125,36 +3070,36 @@ async def handle_view_student_reports(callback: CallbackQuery) -> None:
 
             if not reports:
                 await callback.message.edit_text(
-                    "📝 У ученика пока нет отчётов.",
+                    t(lang, "mentor.reports.view_empty"),
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                        [InlineKeyboardButton(text="◀️ Назад", callback_data=f"back_to_card:{student_id}")]
+                        [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.back"), callback_data=f"back_to_card:{student_id}")]
                     ]),
                 )
                 return
 
             # Build reports list
-            lines = ["📝 Отчёты ученика\n"]
+            lines = [t(lang, "mentor.reports.view_title") + "\n"]
             buttons = []
 
             for i, report in enumerate(reports, 1):
                 week_str = report.week_start_date.strftime("%d.%m.%Y")
                 problem_indicator = " ⚠️" if report.has_problems_unsolved else ""
-                lines.append(f"{i}. Неделя с {week_str}{problem_indicator}")
+                lines.append(t(lang, "mentor.reports.view_item", idx=i, week_start_date=week_str, problem_indicator=problem_indicator))
 
                 buttons.append([
                     InlineKeyboardButton(
-                        text=f"📄 Открыть #{i}",
+                        text=t(lang, "mentor.reports.buttons.open_item", id=i),
                         callback_data=f"open_report:{report.id}:{student_id}"
                     )
                 ])
 
             lines.append("")
             if len(reports) == 10:
-                lines.append("(показаны последние 10 отчётов)")
+                lines.append(t(lang, "mentor.reports.view_limit", limit=10))
 
             # Add back button
             buttons.append([
-                InlineKeyboardButton(text="◀️ Назад", callback_data=f"back_to_card:{student_id}")
+                InlineKeyboardButton(text=t(lang, "mentor.common.buttons.back"), callback_data=f"back_to_card:{student_id}")
             ])
 
             await callback.message.edit_text(
@@ -3170,15 +3115,16 @@ async def handle_view_student_reports(callback: CallbackQuery) -> None:
             )
 
         except StudentNotFoundError:
-            await callback.message.edit_text("❌ Ученик не найден.")
+            await callback.message.edit_text(t(lang, "mentor.status_errors.student_not_found"))
         except Exception as e:
             logger.error("Failed to get student reports", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось загрузить отчёты.")
+            await callback.message.edit_text(t(lang, "mentor.reports.error_list"))
 
 
 @router.callback_query(F.data.startswith("open_report:"))
 async def handle_open_report(callback: CallbackQuery) -> None:
     """Handle opening full report."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     parts = callback.data.split(":", 2)
@@ -3191,7 +3137,7 @@ async def handle_open_report(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.mentor_weekly_reports import (
@@ -3204,28 +3150,28 @@ async def handle_open_report(callback: CallbackQuery) -> None:
             report = await service.get_report_detail(report_id)
 
             # Build report text
-            lines = ["📝 Еженедельный отчёт\n"]
-            lines.append(f"👤 Ученик: {report.student_name}")
-            lines.append(f"📅 Неделя с {report.week_start_date.strftime('%d.%m.%Y')}\n")
+            lines = [t(lang, "mentor.reports.view_detail_title") + "\n"]
+            lines.append(t(lang, "mentor.reports.view_detail_student", student_name=report.student_name))
+            lines.append(t(lang, "mentor.reports.view_detail_week", week_start_date=report.week_start_date.strftime('%d.%m.%Y')) + "\n")
 
-            lines.append("❓ Что делали на прошлой неделе?")
+            lines.append(t(lang, "mentor.reports.view_detail_q1"))
             lines.append(report.answer_what_did)
             lines.append("")
 
             if report.answer_problems_solved:
-                lines.append("✅ Какие проблемы решили?")
+                lines.append(t(lang, "mentor.reports.view_detail_q2"))
                 lines.append(report.answer_problems_solved)
                 lines.append("")
 
             if report.answer_problems_unsolved:
-                lines.append("⚠️ Какие проблемы не решены?")
+                lines.append(t(lang, "mentor.reports.view_detail_q3"))
                 lines.append(report.answer_problems_unsolved)
                 lines.append("")
 
             await callback.message.edit_text(
                 "\n".join(lines),
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="◀️ К списку отчётов", callback_data=f"view_student_reports:{student_id}")]
+                    [InlineKeyboardButton(text=t(lang, "mentor.reports.buttons.to_list"), callback_data=f"view_student_reports:{student_id}")]
                 ]),
             )
 
@@ -3237,22 +3183,24 @@ async def handle_open_report(callback: CallbackQuery) -> None:
             )
 
         except ReportNotFoundError:
-            await callback.message.edit_text("❌ Отчёт не найден.")
+            await callback.message.edit_text(t(lang, "mentor.reports.error_not_found"))
         except Exception as e:
             logger.error("Failed to get report detail", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось загрузить отчёт.")
+            await callback.message.edit_text(t(lang, "mentor.reports.error_detail"))
 
 
-@router.message(F.text == "📝 Последние отчёты")
+@router.message(F.text.in_([t("ru", "mentor.menu.buttons.recent_reports"), t("en", "mentor.menu.buttons.recent_reports")]))
 async def handle_recent_reports(message: Message) -> None:
     """Handle recent reports view request."""
+    lang = message.from_user.language_code or "en"
+    
     async with get_session() as session:
         # Check mentor access
         mentor_service = MentorService(session)
         try:
             await mentor_service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await message.answer(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.mentor_weekly_reports import MentorWeeklyReportsService
@@ -3263,8 +3211,8 @@ async def handle_recent_reports(message: Message) -> None:
 
             if not reports:
                 await message.answer(
-                    "📝 Пока нет отчётов от учеников.",
-                    reply_markup=get_mentor_menu_keyboard(),
+                    t(lang, "mentor.reports.recent_empty"),
+                    reply_markup=get_mentor_menu_keyboard(lang),
                 )
                 return
 
@@ -3275,18 +3223,18 @@ async def handle_recent_reports(message: Message) -> None:
             for i, report in enumerate(reports, 1):
                 week_str = report.week_start_date.strftime("%d.%m.%Y")
                 problem_indicator = " ⚠️" if report.has_problems_unsolved else ""
-                lines.append(f"{i}. {report.student_name} — {week_str}{problem_indicator}")
+                lines.append(t(lang, "mentor.reports.recent_item", idx=i, student_name=report.student_name, week_start_date=week_str, problem_indicator=problem_indicator))
 
                 buttons.append([
                     InlineKeyboardButton(
-                        text=f"📄 Открыть #{i}",
+                        text=t(lang, "mentor.reports.buttons.open_item", id=i),
                         callback_data=f"open_recent_report:{report.id}"
                     )
                 ])
 
             lines.append("")
             if len(reports) == 15:
-                lines.append("(показаны последние 15 отчётов)")
+                lines.append(t(lang, "mentor.reports.view_limit", limit=15))
 
             await message.answer(
                 "\n".join(lines),
@@ -3302,7 +3250,7 @@ async def handle_recent_reports(message: Message) -> None:
         except Exception as e:
             logger.error("Failed to get recent reports", error=str(e), exc_info=True)
             await message.answer(
-                "❌ Не удалось загрузить отчёты.",
+                t(lang, "mentor.reports.error_list"),
                 reply_markup=get_mentor_menu_keyboard(),
             )
 
@@ -3310,6 +3258,7 @@ async def handle_recent_reports(message: Message) -> None:
 @router.callback_query(F.data == "recent_reports_list")
 async def handle_recent_reports_list(callback: CallbackQuery) -> None:
     """Handle returning to recent reports list."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     async with get_session() as session:
@@ -3317,7 +3266,7 @@ async def handle_recent_reports_list(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.mentor_weekly_reports import MentorWeeklyReportsService
@@ -3325,28 +3274,27 @@ async def handle_recent_reports_list(callback: CallbackQuery) -> None:
         service = MentorWeeklyReportsService(session)
         reports = await service.get_recent_reports(limit=15)
 
-        if not reports:
+        if not reports: # This is already translated in mentor.reports.recent_empty
             await callback.message.edit_text(
-                "📝 Пока нет отчётов от учеников.",
+                t(lang, "mentor.reports.recent_empty"),
                 reply_markup=None,
             )
             return
 
-        lines = ["📝 Последние отчёты учеников\n"]
+        lines = [t(lang, "mentor.reports.recent_title") + "\n"]
         buttons = []
         for i, report in enumerate(reports, 1):
             week_str = report.week_start_date.strftime("%d.%m.%Y")
             problem_indicator = " ⚠️" if report.has_problems_unsolved else ""
-            lines.append(f"{i}. {report.student_name} — {week_str}{problem_indicator}")
+            lines.append(t(lang, "mentor.reports.recent_item", idx=i, student_name=report.student_name, week_start_date=week_str, problem_indicator=problem_indicator)) # This is already translated
             buttons.append([
                 InlineKeyboardButton(
-                    text=f"📄 Открыть #{i}",
+                    text=t(lang, "mentor.reports.buttons.open_item", id=i),
                     callback_data=f"open_recent_report:{report.id}"
                 )
             ])
         if len(reports) == 15:
-            lines.append("")
-            lines.append("(показаны последние 15 отчётов)")
+            lines.append("\n" + t(lang, "mentor.reports.view_limit", limit=15))
 
         await callback.message.edit_text(
             "\n".join(lines),
@@ -3357,6 +3305,7 @@ async def handle_recent_reports_list(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("open_recent_report:"))
 async def handle_open_recent_report(callback: CallbackQuery) -> None:
     """Handle opening report from recent list."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     report_id = int(callback.data.split(":", 1)[1])
@@ -3367,7 +3316,7 @@ async def handle_open_recent_report(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         from sputnik_offer_crm.services.mentor_weekly_reports import (
@@ -3380,21 +3329,21 @@ async def handle_open_recent_report(callback: CallbackQuery) -> None:
             report = await service.get_report_detail(report_id)
 
             # Build report text
-            lines = ["📝 Еженедельный отчёт\n"]
-            lines.append(f"👤 Ученик: {report.student_name}")
-            lines.append(f"📅 Неделя с {report.week_start_date.strftime('%d.%m.%Y')}\n")
+            lines = [t(lang, "mentor.reports.view_detail_title") + "\n"]
+            lines.append(t(lang, "mentor.reports.view_detail_student", student_name=report.student_name))
+            lines.append(t(lang, "mentor.reports.view_detail_week", week_start_date=report.week_start_date.strftime('%d.%m.%Y')) + "\n")
 
-            lines.append("❓ Что делали на прошлой неделе?")
+            lines.append(t(lang, "mentor.reports.view_detail_q1"))
             lines.append(report.answer_what_did)
             lines.append("")
 
             if report.answer_problems_solved:
-                lines.append("✅ Какие проблемы решили?")
+                lines.append(t(lang, "mentor.reports.view_detail_q2"))
                 lines.append(report.answer_problems_solved)
                 lines.append("")
 
             if report.answer_problems_unsolved:
-                lines.append("⚠️ Какие проблемы не решены?")
+                lines.append(t(lang, "mentor.reports.view_detail_q3"))
                 lines.append(report.answer_problems_unsolved)
                 lines.append("")
 
@@ -3402,7 +3351,7 @@ async def handle_open_recent_report(callback: CallbackQuery) -> None:
                 "\n".join(lines),
                 reply_markup=InlineKeyboardMarkup(
                     inline_keyboard=[
-                        [InlineKeyboardButton(text="◀️ К списку отчётов", callback_data="recent_reports_list")]
+                        [InlineKeyboardButton(text=t(lang, "mentor.reports.buttons.to_list"), callback_data="recent_reports_list")]
                     ]
                 ),
             )
@@ -3414,15 +3363,16 @@ async def handle_open_recent_report(callback: CallbackQuery) -> None:
             )
 
         except ReportNotFoundError:
-            await callback.message.edit_text("❌ Отчёт не найден.")
+            await callback.message.edit_text(t(lang, "mentor.reports.error_not_found"))
         except Exception as e:
             logger.error("Failed to get report detail", error=str(e), exc_info=True)
-            await callback.message.edit_text("❌ Не удалось загрузить отчёт.")
+            await callback.message.edit_text(t(lang, "mentor.reports.error_detail"))
 
 
 @router.callback_query(F.data.startswith("detailed_progress:"))
 async def handle_detailed_progress(callback: CallbackQuery) -> None:
     """Handle detailed progress view."""
+    lang = callback.from_user.language_code or "en"
     await callback.answer()
 
     student_id = int(callback.data.split(":", 1)[1])
@@ -3433,7 +3383,7 @@ async def handle_detailed_progress(callback: CallbackQuery) -> None:
         try:
             await mentor_service.check_mentor_access(callback.from_user.id)
         except MentorNotFoundError:
-            await callback.message.edit_text("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await callback.message.edit_text(t(lang, "mentor.invite_code.access_denied"))
             return
 
         service = MentorStudentService(session)
@@ -3441,102 +3391,103 @@ async def handle_detailed_progress(callback: CallbackQuery) -> None:
 
         if not detailed:
             await callback.message.edit_text(
-                "❌ Информация об ученике не найдена.",
+                t(lang, "mentor.student_card.not_found"),
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="◀️ Назад", callback_data=f"back_to_card:{student_id}")]
+                    [InlineKeyboardButton(text=t(lang, "mentor.common.buttons.back"), callback_data=f"back_to_card:{student_id}")]
                 ]),
             )
             return
 
         # Build detailed progress text
-        lines = ["📊 Прогресс детальный\n"]
+        lines = [t(lang, "mentor.detailed_progress.title")]
 
         # Basic info
-        lines.append("👤 Информация об ученике")
-        lines.append(f"📛 Имя: {detailed.student.first_name}")
+        lines.append(t(lang, "mentor.detailed_progress.student_info"))
+        lines.append(t(lang, "mentor.detailed_progress.first_name", first_name=detailed.student.first_name))
         if detailed.student.last_name:
-            lines.append(f"   Фамилия: {detailed.student.last_name}")
+            lines.append(t(lang, "mentor.detailed_progress.last_name", last_name=detailed.student.last_name))
         if detailed.student.username:
-            lines.append(f"💬 Username: @{detailed.student.username}")
-        lines.append(f"🌍 Часовой пояс: {detailed.student.timezone}")
+            lines.append(t(lang, "mentor.detailed_progress.username", username=detailed.student.username))
+        lines.append(t(lang, "mentor.detailed_progress.telegram_id", telegram_id=detailed.student.telegram_id)) # Added telegram_id
+        lines.append(t(lang, "mentor.detailed_progress.timezone", timezone=detailed.student.timezone))
         lines.append("")
 
         # Status
         if not detailed.student.is_active:
-            status_text = "⏸ Неактивен (отчислен)"
+            status_text = t(lang, "mentor.student_card.status_dropped")
         elif detailed.student.is_paused:
-            status_text = "⏸ На паузе"
+            status_text = t(lang, "mentor.student_card.status_paused")
         elif detailed.student.offer_received_at:
-            status_text = "🎉 Завершён с оффером"
+            status_text = t(lang, "mentor.student_card.status_offer")
         else:
-            status_text = "✅ Активен"
-        lines.append(f"Статус: {status_text}")
+            status_text = t(lang, "mentor.student_card.status_active")
+        lines.append(t(lang, "mentor.detailed_progress.status_label", status_text=status_text))
         lines.append("")
 
         # Offer info if completed
         if detailed.student.offer_received_at:
-            lines.append("🎉 Информация об оффере:")
-            lines.append(f"🏢 Компания: {detailed.student.offer_company}")
-            lines.append(f"💼 Позиция: {detailed.student.offer_position}")
+            lines.append(t(lang, "mentor.detailed_progress.offer_info_title"))
+            lines.append(t(lang, "mentor.detailed_progress.offer_company", company=detailed.student.offer_company))
+            lines.append(t(lang, "mentor.detailed_progress.offer_position", position=detailed.student.offer_position))
             offer_date = detailed.student.offer_received_at.strftime("%d.%m.%Y")
-            lines.append(f"📅 Дата получения: {offer_date}")
+            lines.append(t(lang, "mentor.detailed_progress.offer_date", date=offer_date))
             lines.append("")
 
         # Direction and progress
-        lines.append("📚 Обучение")
-        lines.append(f"Направление: {detailed.direction.name}")
-        lines.append(f"📍 Текущий этап: {detailed.current_stage.title}")
+        lines.append(t(lang, "mentor.detailed_progress.education_title"))
+        lines.append(t(lang, "mentor.detailed_progress.direction", direction_name=detailed.direction.name))
+        lines.append(t(lang, "mentor.detailed_progress.current_stage", stage_title=detailed.current_stage.title))
         started_date = detailed.progress.started_at.strftime("%d.%m.%Y")
-        lines.append(f"📅 Дата старта: {started_date}")
-        lines.append(f"✅ Пройдено: {detailed.completed_stages_count} из {detailed.total_stages_count} этапов")
+        lines.append(t(lang, "mentor.detailed_progress.start_date", start_date=started_date))
+        lines.append(t(lang, "mentor.detailed_progress.stages_completed", completed=detailed.completed_stages_count, total=detailed.total_stages_count))
         lines.append("")
 
         # Stages overview
-        lines.append("📋 Этапы направления:")
+        lines.append(t(lang, "mentor.detailed_progress.stages_title"))
         for stage, status, deadline in detailed.all_stages:
             if status == "completed":
                 status_emoji = "✅"
-                status_text = "Пройден"
+                status_text = t(lang, "mentor.detailed_progress.stage_status_completed")
             elif status == "current":
                 status_emoji = "📍"
-                status_text = "Текущий"
+                status_text = t(lang, "mentor.detailed_progress.stage_status_current")
             else:
                 status_emoji = "⏳"
-                status_text = "Предстоящий"
+                status_text = t(lang, "mentor.detailed_progress.stage_status_upcoming")
 
-            lines.append(f"{status_emoji} {stage.title} ({status_text})")
+            lines.append(t(lang, "mentor.detailed_progress.stage_item", emoji=status_emoji, title=stage.title, status=status_text))
             if deadline:
                 date_str = deadline.strftime("%d.%m.%Y")
-                lines.append(f"   📅 Дедлайн: {date_str}")
+                lines.append(t(lang, "mentor.detailed_progress.stage_deadline", date=date_str))
 
         lines.append("")
 
         # Tasks summary
         total_tasks = sum(detailed.tasks_summary.values())
         if total_tasks > 0:
-            lines.append("📌 Задачи:")
+            lines.append(t(lang, "mentor.detailed_progress.tasks_title")) # This is already translated
             if detailed.tasks_summary["open"] > 0:
-                lines.append(f"   📌 Открыто: {detailed.tasks_summary['open']}")
+                lines.append(f"   " + t(lang, "mentor.detailed_progress.task_status_open", count=detailed.tasks_summary['open'])) # This is already translated
             if detailed.tasks_summary["done"] > 0:
-                lines.append(f"   ✅ Выполнено: {detailed.tasks_summary['done']}")
+                lines.append(f"   " + t(lang, "mentor.detailed_progress.task_status_done", count=detailed.tasks_summary['done'])) # This is already translated
             if detailed.tasks_summary["cancelled"] > 0:
-                lines.append(f"   ❌ Отменено: {detailed.tasks_summary['cancelled']}")
+                lines.append(f"   " + t(lang, "mentor.detailed_progress.task_status_cancelled", count=detailed.tasks_summary['cancelled'])) # This is already translated
             if detailed.tasks_summary["overdue"] > 0:
-                lines.append(f"   ⚠️ Просрочено: {detailed.tasks_summary['overdue']}")
+                lines.append(f"   " + t(lang, "mentor.detailed_progress.task_status_overdue", count=detailed.tasks_summary['overdue'])) # This is already translated
         else:
-            lines.append("📌 Задачи: нет")
+            lines.append(t(lang, "mentor.detailed_progress.tasks_none")) # This is already translated
 
         lines.append("")
 
         # Reports summary
         if detailed.recent_reports_count > 0:
-            lines.append(f"📝 Отчёты: {detailed.recent_reports_count} шт.")
+            lines.append(t(lang, "mentor.detailed_progress.reports_summary", count=detailed.recent_reports_count)) # This is already translated
         else:
-            lines.append("📝 Отчёты: пока не отправлялись")
+            lines.append(t(lang, "mentor.detailed_progress.reports_none")) # This is already translated
 
         # Back button
         buttons = [
-            [InlineKeyboardButton(text="◀️ К карточке ученика", callback_data=f"back_to_card:{student_id}")]
+            [InlineKeyboardButton(text=t(callback.from_user.language_code or "ru", "mentor.student_card.buttons.back_to_card"), callback_data=f"back_to_card:{student_id}")]
         ]
 
         await callback.message.edit_text(

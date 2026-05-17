@@ -19,6 +19,7 @@ from sputnik_offer_crm.services import (
     InviteCodeNotFoundError,
     RegistrationService,
 )
+from sputnik_offer_crm.i18n import t
 from sputnik_offer_crm.utils.logging import get_logger
 from sputnik_offer_crm.utils.timezone import detect_timezone_from_local_time
 
@@ -35,6 +36,7 @@ async def show_student_menu(message: Message) -> None:
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext, command: CommandObject) -> None:
     """Handle /start command with role-based routing."""
+    lang = message.from_user.language_code or "eu"
     async with get_session() as session:
         from sputnik_offer_crm.services import MentorService
 
@@ -64,16 +66,14 @@ async def cmd_start(message: Message, state: FSMContext, command: CommandObject)
         invite_code = command.args.strip()
         await process_invite_code(message, state, invite_code)
     else:
-        await message.answer(
-            "👋 Добро пожаловать!\n\n"
-            "Для регистрации введите код приглашения, который вы получили от ментора."
-        )
+        await message.answer(t(lang, "registration.welcome_prompt"))
         await state.set_state(RegistrationStates.waiting_for_code)
 
 
 @router.message(RegistrationStates.waiting_for_code)
 async def handle_invite_code_input(message: Message, state: FSMContext) -> None:
     """Handle invite code input."""
+    lang = message.from_user.language_code or "eu"
     invite_code = message.text.strip()
     await process_invite_code(message, state, invite_code)
 
@@ -82,22 +82,17 @@ async def process_invite_code(
     message: Message, state: FSMContext, invite_code: str
 ) -> None:
     """Process and validate invite code."""
+    lang = message.from_user.language_code or "eu"
     async with get_session() as session:
         service = RegistrationService(session)
 
         try:
             validated_code = await service.validate_invite_code(invite_code)
         except InviteCodeNotFoundError:
-            await message.answer(
-                "❌ Код не найден.\n\n"
-                "Проверьте правильность кода и попробуйте снова."
-            )
+            await message.answer(t(lang, "registration.error_code_not_found"))
             return
         except InviteCodeAlreadyUsedError:
-            await message.answer(
-                "❌ Этот код уже был использован.\n\n"
-                "Обратитесь к ментору за новым кодом."
-            )
+            await message.answer(t(lang, "registration.error_code_used"))
             return
 
         # Store invite code string in FSM data
@@ -105,9 +100,8 @@ async def process_invite_code(
 
         # Ask for timezone
         await message.answer(
-            "✅ Код принят!\n\n"
-            "Выберите ваш часовой пояс:",
-            reply_markup=get_timezone_keyboard(),
+            t(lang, "registration.code_accepted_prompt_timezone"),
+            reply_markup=get_timezone_keyboard(lang),
         )
         await state.set_state(RegistrationStates.waiting_for_timezone)
 
@@ -119,33 +113,25 @@ async def handle_timezone_selection(
     callback: CallbackQuery, state: FSMContext
 ) -> None:
     """Handle timezone selection."""
+    lang = callback.from_user.language_code or "eu"
     await callback.answer()
 
     timezone_data = callback.data.split(":", 1)[1]
 
     if timezone_data == "other":
-        await callback.message.edit_text(
-            "🌍 Выберите часовой пояс:\n\n"
-            "Вы можете:\n"
-            "• Выбрать UTC смещение кнопками\n"
-            "• Нажать «⏰ Ввести своё время» и отправить текущее время в формате HH:MM",
-            reply_markup=get_other_timezone_keyboard(),
+        await callback.message.edit_text(t(lang, "registration.other_timezone_prompt"),
+            reply_markup=get_other_timezone_keyboard(lang),
         )
         return
 
     if timezone_data == "back":
-        await callback.message.edit_text(
-            "Выберите ваш часовой пояс:",
-            reply_markup=get_timezone_keyboard(),
+        await callback.message.edit_text(t(lang, "registration.select_timezone_again"),
+            reply_markup=get_timezone_keyboard(lang),
         )
         return
 
     if timezone_data == "input_time":
-        await callback.message.edit_text(
-            "⏰ Введите ваше текущее локальное время в формате HH:MM\n\n"
-            "Например: 15:30\n\n"
-            "Бот определит ваш часовой пояс по разнице с UTC."
-        )
+        await callback.message.edit_text(t(lang, "registration.input_local_time_prompt"))
         await state.set_state(RegistrationStates.waiting_for_local_time)
         return
 
@@ -156,27 +142,22 @@ async def handle_timezone_selection(
 @router.message(RegistrationStates.waiting_for_local_time)
 async def handle_local_time_input(message: Message, state: FSMContext) -> None:
     """Handle local time input for timezone detection."""
+    lang = message.from_user.language_code or "eu"
     local_time_str = message.text.strip()
 
     # Detect timezone from local time
     detection_result = detect_timezone_from_local_time(local_time_str)
 
     if not detection_result:
-        await message.answer(
-            "❌ Неверный формат времени.\n\n"
-            "Пожалуйста, введите время в формате HH:MM (например: 15:30)\n"
-            "Или вернитесь назад и выберите часовой пояс кнопками."
-        )
+        await message.answer(t(lang, "registration.error_time_format"))
         return
 
     # Store detected timezone and ask for confirmation
     await state.update_data(detected_timezone=detection_result.timezone_str)
 
     await message.answer(
-        f"✅ По вашему времени определён часовой пояс:\n\n"
-        f"📍 {detection_result.display_name}\n\n"
-        f"Подтвердите выбор:",
-        reply_markup=get_timezone_confirmation_keyboard(detection_result.timezone_str),
+        t(lang, "registration.timezone_detected_confirm", display_name=detection_result.display_name),
+        reply_markup=get_timezone_confirmation_keyboard(detection_result.timezone_str, lang),
     )
     await state.set_state(RegistrationStates.confirming_timezone)
 
@@ -203,11 +184,11 @@ async def handle_timezone_reselection(
     callback: CallbackQuery, state: FSMContext
 ) -> None:
     """Handle timezone reselection from confirmation."""
+    lang = callback.from_user.language_code or "eu"
     await callback.answer()
 
-    await callback.message.edit_text(
-        "Выберите ваш часовой пояс:",
-        reply_markup=get_timezone_keyboard(),
+    await callback.message.edit_text(t(lang, "registration.select_timezone_again"),
+        reply_markup=get_timezone_keyboard(lang),
     )
     await state.set_state(RegistrationStates.waiting_for_timezone)
 
@@ -216,13 +197,12 @@ async def complete_registration(
     callback: CallbackQuery, state: FSMContext, timezone_str: str
 ) -> None:
     """Complete student registration."""
+    lang = callback.from_user.language_code or "eu"
     data = await state.get_data()
     invite_code_str = data.get("invite_code_str")
 
     if not invite_code_str:
-        await callback.message.edit_text(
-            "❌ Ошибка: код приглашения не найден. Начните регистрацию заново с /start"
-        )
+        await callback.message.edit_text(t(lang, "registration.error_no_invite_code_in_state"))
         await state.clear()
         return
 
@@ -240,11 +220,13 @@ async def complete_registration(
             )
 
             await callback.message.edit_text(
-                f"🎉 Регистрация завершена!\n\n"
-                f"Направление: {registration_result.direction.name}\n"
-                f"Текущий этап: {registration_result.first_stage.title}\n"
-                f"Часовой пояс: {timezone_str}\n\n"
-                f"Добро пожаловать в Sputnik Offer CRM!"
+                t(
+                    lang, 
+                    "registration.success",
+                    direction_name=registration_result.direction.name,
+                    first_stage_title=registration_result.first_stage.title,
+                    timezone_str=timezone_str
+                )
             )
 
             logger.info(
@@ -263,23 +245,14 @@ async def complete_registration(
             )
 
         except InviteCodeNotFoundError:
-            await callback.message.edit_text(
-                "❌ Код приглашения не найден. Начните регистрацию заново с /start"
-            )
+            await callback.message.edit_text(t(lang, "registration.error_no_invite_code_in_state"))
         except InviteCodeAlreadyUsedError:
-            await callback.message.edit_text(
-                "❌ Этот код уже был использован.\n\n"
-                "Обратитесь к ментору за новым кодом."
-            )
+            await callback.message.edit_text(t(lang, "registration.error_code_used"))
         except DirectionHasNoStagesError as e:
             logger.error("Direction has no stages", error=str(e))
-            await callback.message.edit_text(
-                "❌ Ошибка конфигурации направления. Обратитесь к администратору."
-            )
+            await callback.message.edit_text(t(lang, "registration.error_direction_config"))
         except Exception as e:
             logger.error("Registration failed", error=str(e), exc_info=True)
-            await callback.message.edit_text(
-                "❌ Произошла ошибка при регистрации. Попробуйте позже или обратитесь к администратору."
-            )
+            await callback.message.edit_text(t(lang, "registration.error_generic"))
         finally:
             await state.clear()

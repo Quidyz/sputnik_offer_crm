@@ -16,108 +16,112 @@ from sputnik_offer_crm.services import (
     MentorNotFoundError,
     MentorService,
 )
+from sputnik_offer_crm.i18n import t
 from sputnik_offer_crm.utils.logging import get_logger
 
 router = Router(name="direction_management")
 logger = get_logger(__name__)
 
 
-def get_directions_list_keyboard(directions: list) -> InlineKeyboardMarkup:
+def get_directions_list_keyboard(directions: list, lang: str) -> InlineKeyboardMarkup:
     """Build keyboard for directions list."""
     buttons = []
     for direction in directions:
-        status = "✅" if direction.is_active else "❌"
+        status = t(lang, "direction_management.common.active_symbol") if direction.is_active else t(lang, "direction_management.common.inactive_symbol")
+        item_text = t(lang, "direction_management.directions.list_item", status=status, name=direction.name)
         buttons.append([
             InlineKeyboardButton(
-                text=f"{status} {direction.name}",
+                text=item_text,
                 callback_data=f"dir_view:{direction.id}",
             )
         ])
     buttons.append([
-        InlineKeyboardButton(text="➕ Добавить направление", callback_data="dir_add")
+        InlineKeyboardButton(text=t(lang, "direction_management.buttons.add_direction"), callback_data="dir_add")
     ])
     buttons.append([
-        InlineKeyboardButton(text="◀️ Назад в меню", callback_data="back_to_menu")
+        InlineKeyboardButton(text=t(lang, "direction_management.buttons.back_to_menu"), callback_data="back_to_menu")
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_direction_actions_keyboard(direction_id: int, is_active: bool) -> InlineKeyboardMarkup:
+def get_direction_actions_keyboard(direction_id: int, is_active: bool, lang: str) -> InlineKeyboardMarkup:
     """Build keyboard for direction actions."""
     buttons = [
-        [InlineKeyboardButton(text="📋 Этапы", callback_data=f"dir_stages:{direction_id}")],
+        [InlineKeyboardButton(text=t(lang, "direction_management.buttons.stages"), callback_data=f"dir_stages:{direction_id}")],
     ]
     if is_active:
         buttons.append([
             InlineKeyboardButton(
-                text="🔴 Деактивировать",
+                text=t(lang, "direction_management.buttons.deactivate"),
                 callback_data=f"dir_deactivate:{direction_id}",
             )
         ])
     buttons.append([
-        InlineKeyboardButton(text="◀️ К списку направлений", callback_data="dir_list")
+        InlineKeyboardButton(text=t(lang, "direction_management.buttons.back_to_directions_list"), callback_data="dir_list")
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_stages_list_keyboard(direction_id: int, stages: list) -> InlineKeyboardMarkup:
+def get_stages_list_keyboard(direction_id: int, stages: list, lang: str) -> InlineKeyboardMarkup:
     """Build keyboard for stages list."""
     buttons = []
     for stage in stages:
-        status = "✅" if stage.is_active else "❌"
+        status = t(lang, "direction_management.common.active_symbol") if stage.is_active else t(lang, "direction_management.common.inactive_symbol")
+        item_text = t(lang, "direction_management.stages.list_item", status=status, number=stage.stage_number, title=stage.title)
         buttons.append([
             InlineKeyboardButton(
-                text=f"{status} {stage.stage_number}. {stage.title}",
+                text=item_text,
                 callback_data=f"stage_view:{stage.id}",
             )
         ])
     buttons.append([
         InlineKeyboardButton(
-            text="➕ Добавить этап",
+            text=t(lang, "direction_management.buttons.add_stage"),
             callback_data=f"stage_add:{direction_id}",
         )
     ])
     buttons.append([
         InlineKeyboardButton(
-            text="◀️ К направлению",
+            text=t(lang, "direction_management.buttons.back_to_direction"),
             callback_data=f"dir_view:{direction_id}",
         )
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_stage_actions_keyboard(stage_id: int, direction_id: int, is_active: bool) -> InlineKeyboardMarkup:
+def get_stage_actions_keyboard(stage_id: int, direction_id: int, is_active: bool, lang: str) -> InlineKeyboardMarkup:
     """Build keyboard for stage actions."""
     buttons = []
     if is_active:
         buttons.append([
             InlineKeyboardButton(
-                text="🔴 Деактивировать",
+                text=t(lang, "direction_management.buttons.deactivate"),
                 callback_data=f"stage_deactivate:{stage_id}",
             )
         ])
     buttons.append([
         InlineKeyboardButton(
-            text="◀️ К списку этапов",
+            text=t(lang, "direction_management.buttons.back_to_stages_list"),
             callback_data=f"dir_stages:{direction_id}",
         )
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_confirmation_keyboard(action: str, entity_id: int) -> InlineKeyboardMarkup:
+def get_confirmation_keyboard(action: str, entity_id: int, lang: str) -> InlineKeyboardMarkup:
     """Build confirmation keyboard."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="✅ Да", callback_data=f"{action}_confirm:{entity_id}"),
-            InlineKeyboardButton(text="❌ Нет", callback_data=f"{action}_cancel:{entity_id}"),
+            InlineKeyboardButton(text=t(lang, "direction_management.common.yes"), callback_data=f"{action}_confirm:{entity_id}"),
+            InlineKeyboardButton(text=t(lang, "direction_management.common.no"), callback_data=f"{action}_cancel:{entity_id}"),
         ]
     ])
 
 
-@router.message(F.text == "📚 Направления и этапы")
+@router.message(F.text.in_([t("ru", "mentor.menu.buttons.directional_and_stages"), t("en", "mentor.menu.buttons.directional_and_stages")]))
 async def show_directions_list(message: Message, state: FSMContext) -> None:
     """Show list of all directions."""
+    lang = message.from_user.language_code or "ru"
     await state.clear()
 
     async with get_session() as session:
@@ -125,23 +129,24 @@ async def show_directions_list(message: Message, state: FSMContext) -> None:
         try:
             await mentor_service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await message.answer(t(lang, "direction_management.access_denied"))
             return
 
         service = DirectionManagementService(session)
         directions = await service.list_directions()
 
         if not directions:
-            text = "📚 Направления\n\nНаправлений пока нет."
+            text = t(lang, "direction_management.directions.list_title") + "\n\n" + t(lang, "direction_management.directions.list_empty")
         else:
-            text = "📚 Направления\n\nВыберите направление для просмотра:"
+            text = t(lang, "direction_management.directions.list_title") + "\n\n" + t(lang, "direction_management.directions.list_prompt")
 
-        await message.answer(text, reply_markup=get_directions_list_keyboard(directions))
+        await message.answer(text, reply_markup=get_directions_list_keyboard(directions, lang))
 
 
 @router.callback_query(F.data == "dir_list")
 async def callback_show_directions_list(callback: CallbackQuery, state: FSMContext) -> None:
     """Show directions list via callback."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     await state.clear()
 
@@ -150,19 +155,20 @@ async def callback_show_directions_list(callback: CallbackQuery, state: FSMConte
         directions = await service.list_directions()
 
         if not directions:
-            text = "📚 Направления\n\nНаправлений пока нет."
+            text = t(lang, "direction_management.directions.list_title") + "\n\n" + t(lang, "direction_management.directions.list_empty")
         else:
-            text = "📚 Направления\n\nВыберите направление для просмотра:"
+            text = t(lang, "direction_management.directions.list_title") + "\n\n" + t(lang, "direction_management.directions.list_prompt")
 
         await callback.message.edit_text(
             text,
-            reply_markup=get_directions_list_keyboard(directions),
+            reply_markup=get_directions_list_keyboard(directions, lang),
         )
 
 
 @router.callback_query(F.data.startswith("dir_view:"))
 async def show_direction_details(callback: CallbackQuery) -> None:
     """Show direction details."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
@@ -173,33 +179,30 @@ async def show_direction_details(callback: CallbackQuery) -> None:
             direction = next((d for d in directions if d.id == direction_id), None)
 
             if not direction:
-                await callback.message.edit_text("❌ Направление не найдено.")
+                await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_not_found"))
                 return
 
-            status = "Активно ✅" if direction.is_active else "Неактивно ❌"
-            text = (
-                f"📚 Направление: {direction.name}\n\n"
-                f"Код: {direction.code}\n"
-                f"Статус: {status}"
-            )
+            status_text = t(lang, "direction_management.common.status_active") if direction.is_active else t(lang, "direction_management.common.status_inactive")
+            text = t(lang, "direction_management.directions.details_title", name=direction.name) + "\n\n"
+            text += t(lang, "direction_management.directions.details_code", code=direction.code) + "\n"
+            text += t(lang, "direction_management.directions.details_status", status=status_text)
 
             await callback.message.edit_text(
                 text,
-                reply_markup=get_direction_actions_keyboard(direction.id, direction.is_active),
+                reply_markup=get_direction_actions_keyboard(direction.id, direction.is_active, lang),
             )
         except Exception as e:
-            logger.error(f"Error showing direction details: {e}")
-            await callback.message.edit_text("❌ Ошибка при загрузке направления.")
+            logger.error("Error showing direction details: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.common.error_loading"))
 
 
 @router.callback_query(F.data == "dir_add")
 async def start_add_direction(callback: CallbackQuery, state: FSMContext) -> None:
     """Start adding new direction."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     await callback.message.edit_text(
-        "➕ Добавление направления\n\n"
-        "Введите код направления (латиница, без пробелов):\n"
-        "Например: python, frontend, devops"
+        t(lang, "direction_management.directions.add_prompt_code")
     )
     await state.set_state(DirectionManagementStates.entering_direction_code)
 
@@ -207,19 +210,16 @@ async def start_add_direction(callback: CallbackQuery, state: FSMContext) -> Non
 @router.message(DirectionManagementStates.entering_direction_code)
 async def handle_direction_code_input(message: Message, state: FSMContext) -> None:
     """Handle direction code input."""
+    lang = message.from_user.language_code or "ru"
     code = message.text.strip()
 
     if not code or " " in code:
-        await message.answer(
-            "❌ Код должен быть без пробелов.\n\n"
-            "Попробуйте ещё раз:"
-        )
+        await message.answer(t(lang, "direction_management.directions.add_error_code_format"))
         return
 
     await state.update_data(direction_code=code)
     await message.answer(
-        "Теперь введите название направления:\n"
-        "Например: Python Backend, Frontend разработка"
+        t(lang, "direction_management.directions.add_prompt_name")
     )
     await state.set_state(DirectionManagementStates.entering_direction_name)
 
@@ -227,10 +227,11 @@ async def handle_direction_code_input(message: Message, state: FSMContext) -> No
 @router.message(DirectionManagementStates.entering_direction_name)
 async def handle_direction_name_input(message: Message, state: FSMContext) -> None:
     """Handle direction name input."""
+    lang = message.from_user.language_code or "ru"
     name = message.text.strip()
 
     if not name:
-        await message.answer("❌ Название не может быть пустым.\n\nПопробуйте ещё раз:")
+        await message.answer(t(lang, "direction_management.directions.add_error_name_empty"))
         return
 
     data = await state.get_data()
@@ -243,45 +244,44 @@ async def handle_direction_name_input(message: Message, state: FSMContext) -> No
             await session.commit()
 
             await message.answer(
-                f"✅ Направление создано\n\n"
-                f"Код: {direction.code}\n"
-                f"Название: {direction.name}"
+                t(lang, "direction_management.directions.add_success", code=direction.code, name=direction.name)
             )
 
             await state.clear()
 
             directions = await service.list_directions()
             await message.answer(
-                "📚 Направления",
-                reply_markup=get_directions_list_keyboard(directions),
+                t(lang, "direction_management.directions.list_title"),
+                reply_markup=get_directions_list_keyboard(directions, lang),
             )
 
         except DirectionCodeAlreadyExistsError as e:
-            await message.answer(f"❌ {str(e)}\n\nВведите другой код:")
+            await message.answer(t(lang, "direction_management.directions.add_error_code_exists", error_message=str(e)))
             await state.set_state(DirectionManagementStates.entering_direction_code)
         except Exception as e:
-            logger.error(f"Error creating direction: {e}")
-            await message.answer("❌ Ошибка при создании направления.")
+            logger.error("Error creating direction: %s", e)
+            await message.answer(t(lang, "direction_management.directions.add_error_generic"))
             await state.clear()
 
 
 @router.callback_query(F.data.startswith("dir_deactivate:"))
 async def confirm_deactivate_direction(callback: CallbackQuery) -> None:
     """Ask confirmation for direction deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
     await callback.message.edit_text(
-        "⚠️ Деактивация направления\n\n"
-        "Вы уверены, что хотите деактивировать это направление?\n"
-        "Направление с активными студентами деактивировать нельзя.",
-        reply_markup=get_confirmation_keyboard("dir_deactivate", direction_id),
+        t(lang, "direction_management.directions.deactivate_confirm_title") + "\n\n" +
+        t(lang, "direction_management.directions.deactivate_confirm_message"),
+        reply_markup=get_confirmation_keyboard("dir_deactivate", direction_id, lang),
     )
 
 
 @router.callback_query(F.data.startswith("dir_deactivate_confirm:"))
 async def handle_deactivate_direction(callback: CallbackQuery) -> None:
     """Handle direction deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
@@ -292,27 +292,28 @@ async def handle_deactivate_direction(callback: CallbackQuery) -> None:
             await session.commit()
 
             await callback.message.edit_text(
-                f"✅ Направление '{direction.name}' деактивировано"
+                t(lang, "direction_management.directions.deactivate_success", name=direction.name)
             )
 
             directions = await service.list_directions()
             await callback.message.answer(
-                "📚 Направления",
-                reply_markup=get_directions_list_keyboard(directions),
+                t(lang, "direction_management.directions.list_title"),
+                reply_markup=get_directions_list_keyboard(directions, lang),
             )
 
         except DirectionNotFoundError:
-            await callback.message.edit_text("❌ Направление не найдено.")
+            await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_not_found"))
         except DirectionInUseError as e:
-            await callback.message.edit_text(f"❌ {str(e)}")
+            await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_in_use", error_message=str(e)))
         except Exception as e:
-            logger.error(f"Error deactivating direction: {e}")
-            await callback.message.edit_text("❌ Ошибка при деактивации направления.")
+            logger.error("Error deactivating direction: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_generic"))
 
 
 @router.callback_query(F.data.startswith("dir_deactivate_cancel:"))
 async def cancel_deactivate_direction(callback: CallbackQuery) -> None:
     """Cancel direction deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
@@ -322,21 +323,20 @@ async def cancel_deactivate_direction(callback: CallbackQuery) -> None:
         direction = next((d for d in directions if d.id == direction_id), None)
 
         if direction:
-            status = "Активно ✅" if direction.is_active else "Неактивно ❌"
-            text = (
-                f"📚 Направление: {direction.name}\n\n"
-                f"Код: {direction.code}\n"
-                f"Статус: {status}"
-            )
+            status_text = t(lang, "direction_management.common.status_active") if direction.is_active else t(lang, "direction_management.common.status_inactive")
+            text = t(lang, "direction_management.directions.details_title", name=direction.name) + "\n\n"
+            text += t(lang, "direction_management.directions.details_code", code=direction.code) + "\n"
+            text += t(lang, "direction_management.directions.details_status", status=status_text)
             await callback.message.edit_text(
                 text,
-                reply_markup=get_direction_actions_keyboard(direction.id, direction.is_active),
+                reply_markup=get_direction_actions_keyboard(direction.id, direction.is_active, lang),
             )
 
 
 @router.callback_query(F.data.startswith("dir_stages:"))
 async def show_direction_stages(callback: CallbackQuery) -> None:
     """Show stages for direction."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
@@ -347,31 +347,32 @@ async def show_direction_stages(callback: CallbackQuery) -> None:
             direction = next((d for d in directions if d.id == direction_id), None)
 
             if not direction:
-                await callback.message.edit_text("❌ Направление не найдено.")
+                await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_not_found"))
                 return
 
             stages = await service.get_direction_stages(direction_id)
 
             if not stages:
-                text = f"📋 Этапы направления '{direction.name}'\n\nЭтапов пока нет."
+                text = t(lang, "direction_management.stages.list_title", direction_name=direction.name) + "\n\n" + t(lang, "direction_management.stages.list_empty")
             else:
-                text = f"📋 Этапы направления '{direction.name}'\n\nВыберите этап:"
+                text = t(lang, "direction_management.stages.list_title", direction_name=direction.name) + "\n\n" + t(lang, "direction_management.stages.list_prompt")
 
             await callback.message.edit_text(
                 text,
-                reply_markup=get_stages_list_keyboard(direction_id, stages),
+                reply_markup=get_stages_list_keyboard(direction_id, stages, lang),
             )
 
         except DirectionNotFoundError:
-            await callback.message.edit_text("❌ Направление не найдено.")
+            await callback.message.edit_text(t(lang, "direction_management.directions.deactivate_error_not_found"))
         except Exception as e:
-            logger.error(f"Error showing stages: {e}")
-            await callback.message.edit_text("❌ Ошибка при загрузке этапов.")
+            logger.error("Error showing stages: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.common.error_loading"))
 
 
 @router.callback_query(F.data.startswith("stage_view:"))
 async def show_stage_details(callback: CallbackQuery) -> None:
     """Show stage details."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     stage_id = int(callback.data.split(":")[1])
 
@@ -385,45 +386,44 @@ async def show_stage_details(callback: CallbackQuery) -> None:
             stage = result.scalar_one_or_none()
 
             if not stage:
-                await callback.message.edit_text("❌ Этап не найден.")
+                await callback.message.edit_text(t(lang, "direction_management.stages.deactivate_error_not_found"))
                 return
 
-            status = "Активен ✅" if stage.is_active else "Неактивен ❌"
-            text = (
-                f"📋 Этап {stage.stage_number}: {stage.title}\n\n"
-                f"Статус: {status}\n"
-            )
+            status_text = t(lang, "direction_management.common.status_active") if stage.is_active else t(lang, "direction_management.common.status_inactive")
+            text = t(lang, "direction_management.stages.details_title", stage_number=stage.stage_number, title=stage.title) + "\n\n"
+            text += t(lang, "direction_management.stages.details_status", status=status_text) + "\n"
 
             if stage.description:
-                text += f"Описание: {stage.description}\n"
+                text += t(lang, "direction_management.stages.details_description", description=stage.description) + "\n"
 
             if stage.planned_duration_days:
-                text += f"Плановая длительность: {stage.planned_duration_days} дн.\n"
+                text += t(lang, "direction_management.stages.details_planned_duration", duration=stage.planned_duration_days) + "\n"
 
             await callback.message.edit_text(
                 text,
-                reply_markup=get_stage_actions_keyboard(
+                reply_markup=get_stage_actions_keyboard( # Pass lang here
                     stage.id,
                     stage.direction_id,
                     stage.is_active,
+                    lang,
                 ),
             )
 
         except Exception as e:
-            logger.error(f"Error showing stage details: {e}")
-            await callback.message.edit_text("❌ Ошибка при загрузке этапа.")
+            logger.error("Error showing stage details: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.common.error_loading"))
 
 
 @router.callback_query(F.data.startswith("stage_add:"))
 async def start_add_stage(callback: CallbackQuery, state: FSMContext) -> None:
     """Start adding new stage."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     direction_id = int(callback.data.split(":")[1])
 
     await state.update_data(stage_direction_id=direction_id)
     await callback.message.edit_text(
-        "➕ Добавление этапа\n\n"
-        "Введите название этапа:"
+        t(lang, "direction_management.stages.add_prompt_title")
     )
     await state.set_state(DirectionManagementStates.entering_stage_title)
 
@@ -431,15 +431,16 @@ async def start_add_stage(callback: CallbackQuery, state: FSMContext) -> None:
 @router.message(DirectionManagementStates.entering_stage_title)
 async def handle_stage_title_input(message: Message, state: FSMContext) -> None:
     """Handle stage title input."""
+    lang = message.from_user.language_code or "ru"
     title = message.text.strip()
 
     if not title:
-        await message.answer("❌ Название не может быть пустым.\n\nПопробуйте ещё раз:")
+        await message.answer(t(lang, "direction_management.stages.add_error_title_empty"))
         return
 
     await state.update_data(stage_title=title)
     await message.answer(
-        "Введите описание этапа (или отправьте '-' чтобы пропустить):"
+        t(lang, "direction_management.stages.add_prompt_description")
     )
     await state.set_state(DirectionManagementStates.entering_stage_description)
 
@@ -447,6 +448,7 @@ async def handle_stage_title_input(message: Message, state: FSMContext) -> None:
 @router.message(DirectionManagementStates.entering_stage_description)
 async def handle_stage_description_input(message: Message, state: FSMContext) -> None:
     """Handle stage description input."""
+    lang = message.from_user.language_code or "ru"
     description = message.text.strip()
 
     if description == "-":
@@ -454,7 +456,7 @@ async def handle_stage_description_input(message: Message, state: FSMContext) ->
 
     await state.update_data(stage_description=description)
     await message.answer(
-        "Введите плановую длительность в днях (или отправьте '-' чтобы пропустить):"
+        t(lang, "direction_management.stages.add_prompt_duration")
     )
     await state.set_state(DirectionManagementStates.entering_stage_duration)
 
@@ -462,6 +464,7 @@ async def handle_stage_description_input(message: Message, state: FSMContext) ->
 @router.message(DirectionManagementStates.entering_stage_duration)
 async def handle_stage_duration_input(message: Message, state: FSMContext) -> None:
     """Handle stage duration input."""
+    lang = message.from_user.language_code or "ru"
     duration_text = message.text.strip()
 
     duration = None
@@ -470,14 +473,12 @@ async def handle_stage_duration_input(message: Message, state: FSMContext) -> No
             duration = int(duration_text)
             if duration <= 0:
                 await message.answer(
-                    "❌ Длительность должна быть положительным числом.\n\n"
-                    "Попробуйте ещё раз (или '-' чтобы пропустить):"
+                    t(lang, "direction_management.stages.add_error_duration_positive")
                 )
                 return
         except ValueError:
             await message.answer(
-                "❌ Введите число или '-' чтобы пропустить.\n\n"
-                "Попробуйте ещё раз:"
+                t(lang, "direction_management.stages.add_error_duration_format")
             )
             return
 
@@ -498,9 +499,7 @@ async def handle_stage_duration_input(message: Message, state: FSMContext) -> No
             await session.commit()
 
             await message.answer(
-                f"✅ Этап создан\n\n"
-                f"Номер: {stage.stage_number}\n"
-                f"Название: {stage.title}"
+                t(lang, "direction_management.stages.add_success", stage_number=stage.stage_number, title=stage.title)
             )
 
             await state.clear()
@@ -510,38 +509,39 @@ async def handle_stage_duration_input(message: Message, state: FSMContext) -> No
             direction = next((d for d in directions if d.id == direction_id), None)
 
             if direction:
-                text = f"📋 Этапы направления '{direction.name}'"
+                text = t(lang, "direction_management.stages.list_title", direction_name=direction.name)
                 await message.answer(
                     text,
-                    reply_markup=get_stages_list_keyboard(direction_id, stages),
+                    reply_markup=get_stages_list_keyboard(direction_id, stages, lang),
                 )
 
         except DirectionNotFoundError:
-            await message.answer("❌ Направление не найдено.")
+            await message.answer(t(lang, "direction_management.stages.add_error_direction_not_found"))
             await state.clear()
         except Exception as e:
-            logger.error(f"Error creating stage: {e}")
-            await message.answer("❌ Ошибка при создании этапа.")
+            logger.error("Error creating stage: %s", e)
+            await message.answer(t(lang, "direction_management.stages.add_error_generic"))
             await state.clear()
 
 
 @router.callback_query(F.data.startswith("stage_deactivate:"))
 async def confirm_deactivate_stage(callback: CallbackQuery) -> None:
     """Ask confirmation for stage deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     stage_id = int(callback.data.split(":")[1])
 
     await callback.message.edit_text(
-        "⚠️ Деактивация этапа\n\n"
-        "Вы уверены, что хотите деактивировать этот этап?\n"
-        "Этап, на котором находятся активные студенты, деактивировать нельзя.",
-        reply_markup=get_confirmation_keyboard("stage_deactivate", stage_id),
+        t(lang, "direction_management.stages.deactivate_confirm_title") + "\n\n" +
+        t(lang, "direction_management.stages.deactivate_confirm_message"),
+        reply_markup=get_confirmation_keyboard("stage_deactivate", stage_id, lang),
     )
 
 
 @router.callback_query(F.data.startswith("stage_deactivate_confirm:"))
 async def handle_deactivate_stage(callback: CallbackQuery) -> None:
     """Handle stage deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     stage_id = int(callback.data.split(":")[1])
 
@@ -552,7 +552,7 @@ async def handle_deactivate_stage(callback: CallbackQuery) -> None:
             await session.commit()
 
             await callback.message.edit_text(
-                f"✅ Этап '{stage.title}' деактивирован"
+                t(lang, "direction_management.stages.deactivate_success", title=stage.title)
             )
 
             stages = await service.get_direction_stages(stage.direction_id)
@@ -560,24 +560,25 @@ async def handle_deactivate_stage(callback: CallbackQuery) -> None:
             direction = next((d for d in directions if d.id == stage.direction_id), None)
 
             if direction:
-                text = f"📋 Этапы направления '{direction.name}'"
+                text = t(lang, "direction_management.stages.list_title", direction_name=direction.name)
                 await callback.message.answer(
                     text,
-                    reply_markup=get_stages_list_keyboard(stage.direction_id, stages),
+                    reply_markup=get_stages_list_keyboard(stage.direction_id, stages, lang),
                 )
 
         except DirectionStageNotFoundError:
-            await callback.message.edit_text("❌ Этап не найден.")
+            await callback.message.edit_text(t(lang, "direction_management.stages.deactivate_error_not_found"))
         except DirectionStageInUseError as e:
-            await callback.message.edit_text(f"❌ {str(e)}")
+            await callback.message.edit_text(t(lang, "direction_management.stages.deactivate_error_in_use", error_message=str(e)))
         except Exception as e:
-            logger.error(f"Error deactivating stage: {e}")
-            await callback.message.edit_text("❌ Ошибка при деактивации этапа.")
+            logger.error("Error deactivating stage: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.stages.deactivate_error_generic"))
 
 
 @router.callback_query(F.data.startswith("stage_deactivate_cancel:"))
 async def cancel_deactivate_stage(callback: CallbackQuery) -> None:
     """Cancel stage deactivation."""
+    lang = callback.from_user.language_code or "ru"
     await callback.answer()
     stage_id = int(callback.data.split(":")[1])
 
@@ -590,27 +591,26 @@ async def cancel_deactivate_stage(callback: CallbackQuery) -> None:
             stage = result.scalar_one_or_none()
 
             if stage:
-                status = "Активен ✅" if stage.is_active else "Неактивен ❌"
-                text = (
-                    f"📋 Этап {stage.stage_number}: {stage.title}\n\n"
-                    f"Статус: {status}\n"
-                )
+                status_text = t(lang, "direction_management.common.status_active") if stage.is_active else t(lang, "direction_management.common.status_inactive")
+                text = t(lang, "direction_management.stages.details_title", stage_number=stage.stage_number, title=stage.title) + "\n\n"
+                text += t(lang, "direction_management.stages.details_status", status=status_text) + "\n"
 
                 if stage.description:
-                    text += f"Описание: {stage.description}\n"
+                    text += t(lang, "direction_management.stages.details_description", description=stage.description) + "\n"
 
                 if stage.planned_duration_days:
-                    text += f"Плановая длительность: {stage.planned_duration_days} дн.\n"
+                    text += t(lang, "direction_management.stages.details_planned_duration", duration=stage.planned_duration_days) + "\n"
 
                 await callback.message.edit_text(
                     text,
-                    reply_markup=get_stage_actions_keyboard(
+                    reply_markup=get_stage_actions_keyboard( # Pass lang here
                         stage.id,
                         stage.direction_id,
                         stage.is_active,
+                        lang,
                     ),
                 )
 
         except Exception as e:
-            logger.error(f"Error canceling stage deactivation: {e}")
-            await callback.message.edit_text("❌ Ошибка.")
+            logger.error("Error canceling stage deactivation: %s", e)
+            await callback.message.edit_text(t(lang, "direction_management.common.error_generic"))

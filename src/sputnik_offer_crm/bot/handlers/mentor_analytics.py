@@ -9,21 +9,23 @@ from sputnik_offer_crm.services import (
     MentorNotFoundError,
     MentorService,
 )
+from sputnik_offer_crm.i18n import t
 from sputnik_offer_crm.utils.logging import get_logger
 
 router = Router(name="mentor_analytics")
 logger = get_logger(__name__)
 
 
-@router.message(F.text == "📈 Общий прогресс")
+@router.message(F.text.in_([t("ru", "mentor.menu.buttons.overall_progress"), t("en", "mentor.menu.buttons.overall_progress")]))
 async def show_overall_progress(message: Message) -> None:
     """Show overall progress and export data."""
     async with get_session() as session:
+        lang = message.from_user.language_code or "ru"
         mentor_service = MentorService(session)
         try:
             await mentor_service.check_mentor_access(message.from_user.id)
         except MentorNotFoundError:
-            await message.answer("❌ Доступ запрещён. Вы не являетесь ментором.")
+            await message.answer(t(lang, "mentor_analytics.access_denied"))
             return
 
         analytics_service = MentorAnalyticsService(session)
@@ -36,35 +38,36 @@ async def show_overall_progress(message: Message) -> None:
 
             # Check if there's any data
             if not directions and not stages and not deadlines:
-                await message.answer(
-                    "📈 Общий прогресс\n\n"
-                    "Данных пока нет. Добавьте направления и учеников для начала работы."
-                )
+                await message.answer(t(lang, "mentor_analytics.no_data"))
                 return
 
             # Build summary text
-            summary_text = "📈 Общий прогресс\n\n"
+            summary_text = t(lang, "mentor_analytics.summary_title")
 
             if directions:
-                summary_text += "📊 Сводка по направлениям:\n"
+                summary_text += t(lang, "mentor_analytics.directions_summary_header")
                 for d in directions:
                     summary_text += (
-                        f"\n{d.direction_name}:\n"
-                        f"  • Всего: {d.total_students}\n"
-                        f"  • Активных: {d.active_students}\n"
-                        f"  • На паузе: {d.paused_students}\n"
-                        f"  • Отчислено: {d.dropped_students}\n"
-                        f"  • С оффером: {d.completed_with_offer}\n"
+                        t(
+                            lang, 
+                            "mentor_analytics.direction_item",
+                            direction_name=d.direction_name,
+                            total_students=d.total_students,
+                            active_students=d.active_students,
+                            paused_students=d.paused_students,
+                            dropped_students=d.dropped_students,
+                            completed_with_offer=d.completed_with_offer
+                        )
                     )
 
             # Count overdue deadlines
             overdue_count = sum(1 for d in deadlines if d.is_overdue)
             if deadlines:
-                summary_text += f"\n\n⏰ Дедлайны:\n"
-                summary_text += f"  • Всего: {len(deadlines)}\n"
-                summary_text += f"  • Просрочено: {overdue_count}\n"
+                summary_text += t(lang, "mentor_analytics.deadlines_header")
+                summary_text += t(lang, "mentor_analytics.deadlines_total", total_deadlines=len(deadlines))
+                summary_text += t(lang, "mentor_analytics.deadlines_overdue", overdue_count=overdue_count)
 
-            summary_text += "\n\n📎 Экспортирую детальные данные в CSV..."
+            summary_text += t(lang, "mentor_analytics.export_in_progress")
 
             await message.answer(summary_text)
 
@@ -79,7 +82,7 @@ async def show_overall_progress(message: Message) -> None:
                     directions_csv.encode("utf-8-sig"),
                     filename="directions_summary.csv",
                 ),
-                caption="📊 Сводка по направлениям",
+                caption=t(lang, "mentor_analytics.caption_directions_summary"),
             )
 
             await message.answer_document(
@@ -87,7 +90,7 @@ async def show_overall_progress(message: Message) -> None:
                     stages_csv.encode("utf-8-sig"),
                     filename="stages_progress.csv",
                 ),
-                caption="📋 Прогресс по этапам",
+                caption=t(lang, "mentor_analytics.caption_stages_progress"),
             )
 
             if deadlines:
@@ -96,16 +99,11 @@ async def show_overall_progress(message: Message) -> None:
                         deadlines_csv.encode("utf-8-sig"),
                         filename="deadlines.csv",
                     ),
-                    caption="⏰ Дедлайны",
+                    caption=t(lang, "mentor_analytics.caption_deadlines"),
                 )
 
-            await message.answer(
-                "✅ Экспорт завершён\n\n"
-                "Файлы можно открыть в Excel, Google Sheets или любом другом редакторе таблиц."
-            )
+            await message.answer(t(lang, "mentor_analytics.export_success"))
 
         except Exception as e:
-            logger.error(f"Error generating analytics: {e}")
-            await message.answer(
-                "❌ Ошибка при формировании отчёта. Попробуйте позже."
-            )
+            logger.error("Error generating analytics: %s", e)
+            await message.answer(t(lang, "mentor_analytics.error_generating_report"))
