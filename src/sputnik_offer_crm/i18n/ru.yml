@@ -1,0 +1,563 @@
+mentor:
+  menu:
+    title: "👨‍🏫 Меню ментора"
+    description: "Выберите действие:"
+    buttons:
+      new_invite_code: "➕ Новый код доступа"
+      find_student: "👤 Найти студента"
+      recent_reports: "📝 Последние отчёты"
+      last_students: "👥 Последние ученики"
+      directional_and_stages: "📚 Направления и этапы"
+      overall_progress: "📈 Общая статистика"
+
+  direction_selection:
+    cancel: "❌ Отмена"
+    apply: "✅ Выбрать"
+
+  timezone_fallback:
+    back: "⬅️ Назад"
+    next: "➡️ Далее"
+
+  make_mentor:
+    usage: "❌ Использование: /make_mentor <telegram_id>"
+    invalid_id: "❌ Некорректный telegram_id."
+    access_denied: "❌ Доступ запрещён. Команда доступна только менторам."
+    user_not_found: "❌ Пользователь с таким telegram_id не найден в системе."
+    success: "✅ Права ментора выданы пользователю {target_telegram_id}."
+
+  revoke_mentor:
+    usage: "❌ Использование: /revoke_mentor <telegram_id>"
+    invalid_id: "❌ Некорректный telegram_id."
+    access_denied: "❌ Доступ запрещён. Команда доступна только менторам."
+    user_not_found: "❌ Ментор с таким telegram_id не найден."
+    success: "✅ Права ментора отозваны у пользователя {target_telegram_id}."
+
+  make_mentor_admin:
+    usage: "❌ Использование: /make_mentor_admin <telegram_id>"
+    invalid_id: "❌ Некорректный telegram_id."
+    access_denied: "❌ Доступ запрещён. Команда доступна только менторам-админам."
+    user_not_found: "❌ Пользователь с таким telegram_id не найден в системе."
+    success: "✅ Права mentor-admin выданы пользователю {target_telegram_id}."
+
+  list_mentors:
+    access_denied: "❌ Доступ запрещён. Команда доступна только менторам."
+    empty: "ℹ️ Список менторов пуст."
+    title: "👨‍🏫 Список менторов\n"
+    item: "{idx}. {full_name} | id:{telegram_id} | user:{username} | {status}"
+    status_active: "active"
+    status_inactive: "inactive"
+
+  invite_code:
+    access_denied: "❌ Доступ запрещён. Вы не являетесь ментором."
+    no_directions: "❌ Нет доступных направлений.\n\nОбратитесь к администратору для настройки направлений."
+    select_direction: "📚 Выберите направление для нового кода доступа:"
+    select_timezone: "🌍 Выберите рекомендуемый часовой пояс для ученика:\n\n(Ученик сможет изменить его при регистрации)"
+    other_timezone: "🌍 Выберите часовой пояс:"
+    cancel: "❌ Создание кода отменено."
+    error_timezone: "❌ Ошибка выбора часового пояса. Попробуйте снова."
+    error_no_direction: "❌ Ошибка: направление не выбрано. Начните создание кода заново."
+    error_access_denied: "❌ Доступ запрещён."
+    error_direction_unavailable: "❌ Направление недоступно. Начните создание кода заново."
+    success: "✅ Код доступа создан!\n\n🔑 Код: <code>{code}</code>\n📚 Направление: {direction}\n🌍 Рекомендуемый часовой пояс: {timezone}\n\nℹ️ Код одноразовый и действует до первого использования.\nОтправьте его ученику для регистрации."
+    error_gen_failed: "❌ Не удалось создать код. Попробуйте позже или обратитесь к администратору."
+    error_unexpected: "❌ Произошла ошибка при создании кода. Попробуйте позже."
+
+  student_search:
+    access_denied: "❌ Доступ запрещён. Вы не являетесь ментором."
+    prompt: "🔍 Поиск ученика\n\nВведите для поиска:\n• Telegram username (с @ или без)\n• Имя или фамилию\n• Telegram ID"
+    invalid_input: "Пожалуйста, отправьте текстовое сообщение."
+    not_found: "❌ Ученики не найдены по запросу: {query}\n\nПопробуйте другой запрос или проверьте правильность ввода."
+    results_title: "🔍 Найдено учеников: {count}\n\nВыберите ученика:"
+    result_item: "{first_name}{last_name}{username}{direction}"
+    cancel: "❌ Поиск отменён."
+    menu_prompt: "👨‍🏫 Меню ментора\n\nВыберите действие:"
+
+  recent_students:
+    empty: "ℹ️ Список недавних учеников пуст."
+    title: "👥 Последние ученики ({count}):\n\nВыберите ученика:"
+    error_list: "❌ Не удалось загрузить список последних учеников."
+
+  common:
+    buttons:
+      cancel: "❌ Отмена"
+      confirm: "✅ Подтвердить"
+      back: "◀️ Назад"
+      skip: "⏭ Пропустить"
+
+  student_card:
+    not_found: "❌ Информация об ученике не найдена."
+    title: "👤 Карточка ученика"
+    first_name: "📛 Имя: {first_name}"
+    last_name: "   Фамилия: {last_name}"
+    username: "💬 Username: @{username}"
+    telegram_id: "🆔 Telegram ID: {telegram_id}"
+    direction: "📚 Направление: {direction_name}"
+    current_stage: "📍 Текущий этап: {stage_title}"
+    start_date: "📅 Дата старта: {start_date}"
+    timezone: "🌍 Часовой пояс: {timezone}"
+    status_line: "{status_emoji} Статус: {status_text}"
+    status_active: "Активен"
+    status_paused: "На паузе"
+    status_dropped: "Неактивен (отчислен)"
+    status_offer: "Завершён с оффером"
+    offer_title: "🎉 Завершён с оффером:"
+    offer_company: "🏢 Компания: {company}"
+    offer_position: "💼 Позиция: {position}"
+    offer_date: "📅 Дата получения: {offer_date}"
+    deadlines_title: "📅 Ближайшие дедлайны:"
+    deadlines_empty: "📅 Дедлайны: не назначены"
+    deadline_item: "{status_emoji} {title}\n   Срок: {date}{overdue_text}"
+    overdue_label: "   (просрочен)"
+    reports_title: "📝 Последние отчёты:"
+    reports_empty: "📝 Отчёты: пока не отправлялись"
+    report_week: "📅 Неделя с {week_start_date}:"
+    report_what_did: "• Что делал: {answer_what_did}"
+    report_solved: "• Решённые проблемы: {answer_problems_solved}"
+    report_unsolved: "• Нужна помощь: {answer_problems_unsolved}"
+    buttons:
+      move_next: "➡️ Перевести на следующий этап"
+      select_stage: "🎯 Выбрать этап вручную"
+      change_deadline: "📅 Изменить дедлайн текущего этапа"
+      bulk_deadlines: "📋 Установить дедлайны для всех этапов"
+      offer_completion: "✅ Завершить / получил оффер"
+      add_task: "📌 Добавить задачу"
+      view_tasks: "📋 Задачи ученика"
+      view_reports: "📝 Отчёты ученика"
+      detailed_progress: "📊 Прогресс детальный"
+      resume: "▶️ Возобновить"
+      pause: "⏸ Поставить на паузу"
+      dropout: "❌ Отчислить"
+      back_to_card: "◀️ К карточке ученика"
+
+  move_stage:
+    access_denied_mentor: "❌ Доступ запрещён. Вы не являетесь ментором."
+    access_denied_general: "❌ Доступ запрещён."
+    not_found: "❌ Ученик не найден."
+    no_progress: "❌ У ученика нет записи о прогрессе."
+    already_final: "ℹ️ Ученик уже находится на финальном этапе.\n\nТекущий этап: {current_stage_title}"
+    already_final_simple: "ℹ️ Ученик уже находится на финальном этапе."
+    error_get_next: "❌ Не удалось получить информацию о следующем этапе."
+    confirm_title: "➡️ Перевод на следующий этап\n\n👤 Ученик: {student_name}\n\n📍 Текущий этап:\n{current_stage_title}\n\n➡️ Следующий этап:\n{next_stage_title}\n\nПодтвердите перевод:"
+    success: "✅ Ученик успешно переведён на следующий этап!\n\n➡️ Новый этап: {next_stage_title}"
+    error_move: "❌ Не удалось перевести ученика на следующий этап."
+    cancel: "❌ Перевод отменён."
+
+  manual_stage:
+    access_denied_mentor: "❌ Доступ запрещён. Вы не являетесь ментором."
+    access_denied_general: "❌ Доступ запрещён."
+    not_found: "❌ Ученик не найден."
+    no_progress: "❌ У ученика нет записи о прогрессе."
+    error_list: "❌ Не удалось получить список этапов."
+    empty_list: "❌ Нет доступных этапов в направлении ученика."
+    select_prompt: "🎯 Выбор этапа вручную\n\nВыберите этап для ученика:"
+    error_stage_not_found: "❌ Выбранный этап не найден."
+    already_on_stage: "ℹ️ Ученик уже находится на этом этапе.\n\nТекущий этап: {current_stage_title}"
+    already_on_stage_simple: "ℹ️ Ученик уже находится на этом этапе."
+    error_prep: "❌ Произошла ошибка при подготовке подтверждения."
+    confirm_title: "🎯 Ручной выбор этапа\n\n👤 Ученик: {student_name}\n\n📍 Текущий этап:\n{current_stage_title}\n\n➡️ Новый этап:\n{target_stage_title}\n\nПодтвердите перевод:"
+    success: "✅ Ученик успешно переведён на выбранный этап!\n\n➡️ Новый этап: {target_stage_title}"
+    error_not_in_direction: "❌ Выбранный этап не принадлежит направлению ученика."
+    error_move: "❌ Не удалось перевести ученика на выбранный этап."
+    cancel: "❌ Выбор этапа отменён."
+
+  deadline_management:
+    access_denied: "❌ Доступ запрещён. Вы не являетесь ментором."
+    access_denied_general: "❌ Доступ запрещён."
+    not_found: "❌ Ученик не найден."
+    no_progress: "❌ У ученика нет записи о прогрессе."
+    error_get_info: "❌ Не удалось получить информацию о дедлайне."
+    title: "📅 Изменение дедлайна текущего этапа\n\n📍 Текущий этап: {stage_title}"
+    current_val: "⏰ Текущий дедлайн: {deadline_date}"
+    no_deadline: "⏰ Дедлайн не установлен"
+    prompt: "Выберите новый дедлайн:"
+    custom_prompt: "📝 Введите дату дедлайна\n\nФормат: ДД.ММ.ГГГГ\nНапример: 25.12.2026"
+    error_no_msg: "Пожалуйста, отправьте текстовое сообщение с датой."
+    error_format: "❌ Неверный формат даты.\n\nИспользуйте формат: ДД.ММ.ГГГГ\nНапример: 25.12.2026"
+    error_past: "❌ Дата не может быть в прошлом.\n\nВведите дату в будущем."
+    error_session: "❌ Ошибка: данные сессии потеряны. Начните заново."
+    confirm_title: "📅 Подтверждение изменения дедлайна\n\n📍 Этап: {stage_title}"
+    confirm_current: "⏰ Текущий дедлайн: {old_deadline_str}"
+    confirm_new: "➡️ Новый дедлайн: {new_deadline_str}"
+    confirm_prompt: "Подтвердите изменение:"
+    error_prep: "❌ Произошла ошибка."
+    cancel: "❌ Изменение дедлайна отменено."
+    success: "✅ Дедлайн успешно изменён!\n\n📍 Этап: {stage_title}\n📅 Новый дедлайн: {deadline_str}"
+    error_change: "❌ Не удалось изменить дедлайн."
+
+  bulk_deadlines:
+    preview_title: "📋 Установка дедлайнов для всех этапов\n\n👤 Ученик: {student_name}\n📚 Направление: {direction_name}\n\nРассчитанные дедлайны:\n"
+    preview_item: "📍 {stage_title}\n   📅 {deadline_date}"
+    confirm_prompt: "Подтвердите установку дедлайнов:"
+    error_stages_not_found: "❌ Не найдено этапов для направления ученика."
+    success: "✅ Дедлайны успешно установлены!\n\nУстановлено дедлайнов: {count}"
+    error_set: "❌ Не удалось установить дедлайны."
+    cancel: "❌ Установка дедлайнов отменена."
+
+  dropout:
+    confirm_title: "❌ Отчисление ученика\n\n👤 Ученик: {student_name}"
+    attention_header: "⚠️ Внимание:"
+    attention_items: "• Ученик будет отчислен\n• Все данные (прогресс, отчёты, задачи) сохранятся\n• Ученик не сможет использовать активные функции бота"
+    confirm_prompt: "Подтвердите отчисление:"
+    success: "✅ Ученик отчислен\n\n👤 {student_name}\n\nВсе данные сохранены."
+    error_set: "❌ Не удалось отчислить ученика."
+    cancel: "❌ Отчисление отменено."
+
+  offer_completion:
+    prompt_company: "✅ Завершение с оффером\n\n👤 Ученик: {student_name}\n\nВведите название компании:"
+    prompt_position: "🏢 Компания: {company}\n\nТеперь введите название позиции:"
+    error_no_msg_company: "Пожалуйста, отправьте текстовое сообщение с названием компании."
+    error_empty_company: "Название компании не может быть пустым. Введите название компании:"
+    error_too_long_company: "Название компании слишком длинное (максимум 500 символов). Введите название компании:"
+    error_no_msg_position: "Пожалуйста, отправьте текстовое сообщение с названием позиции."
+    error_empty_position: "Название позиции не может быть пустым. Введите название позиции:"
+    error_too_long_position: "Название позиции слишком длинное (максимум 500 символов). Введите название позиции:"
+    confirm_title: "✅ Подтверждение завершения с оффером\n\n👤 Ученик: {student_name}\n🏢 Компания: {company}\n💼 Позиция: {position}"
+    confirm_prompt: "Подтвердите завершение:"
+    already_done: "ℹ️ Ученик уже завершён с оффером.\n\n🏢 Компания: {student_offer_company}\n💼 Позиция: {student_offer_position}\n📅 Дата получения: {offer_date}"
+    already_done_simple: "ℹ️ Ученик уже завершён с оффером."
+    success: "✅ Ученик успешно завершён с оффером!\n\n👤 {student_name}\n🏢 Компания: {company}\n💼 Позиция: {position}\n📅 Дата: {offer_date}\n\nПоздравляем с успешным завершением!"
+    error_session: "❌ Ошибка: данные оффера потеряны. Начните заново."
+    error_change: "❌ Не удалось завершить ученика с оффером."
+    cancel: "❌ Завершение с оффером отменено."
+
+  pause:
+    confirm_title: "⏸ Постановка на паузу\n\n👤 Ученик: {student_name}"
+    attention_header: "⚠️ Внимание:"
+    attention_items: "• Ученик будет поставлен на паузу\n• Все данные (прогресс, отчёты, задачи) сохранятся\n• Ученик не сможет отправлять отчёты и использовать активные функции\n• Вы сможете возобновить ученика позже"
+    confirm_prompt: "Подтвердите постановку на паузу:"
+    success: "⏸ Ученик поставлен на паузу\n\n👤 {student_name}\n\nВсе данные сохранены. Вы можете возобновить ученика позже."
+    error_set: "❌ Не удалось поставить ученика на паузу."
+    cancel: "❌ Постановка на паузу отменена."
+
+  status_errors:
+    student_not_found: "❌ Ученик не найден."
+    already_dropped: "ℹ️ Ученик уже отчислен."
+    already_paused: "ℹ️ Ученик уже на паузе."
+    not_paused: "ℹ️ Ученик не на паузе."
+    inactive_offer: "ℹ️ Ученик неактивен (отчислен). Завершение с оффером доступно только для активных учеников."
+
+  resume:
+    confirm_title: "▶️ Возобновление ученика\n\n👤 Ученик: {student_name}"
+    attention_items: "Ученик будет возобновлён и сможет снова использовать активные функции бота."
+    confirm_prompt: "Подтвердите возобновление:"
+    success: "▶️ Ученик возобновлён\n\n👤 {student_name}\n\nУченик снова может использовать активные функции бота."
+    error_set: "❌ Не удалось возобновить ученика."
+    cancel: "❌ Возобновление отменено."
+
+  tasks:
+    create_title: "📌 Создание задачи"
+    create_prompt_title: "Введите название задачи:"
+    error_empty_title: "❌ Название задачи не может быть пустым. Попробуйте ещё раз:"
+    create_prompt_description: "✅ Название: {title}\n\nВведите описание задачи или нажмите 'Пропустить':"
+    create_prompt_deadline: "Введите дедлайн в формате ДД.ММ.ГГГГ или нажмите 'Пропустить':"
+    create_desc_saved: "✅ Описание сохранено"
+    create_prompt_note: "Введите заметку для себя (mentor_task) или нажмите 'Пропустить':"
+    error_format_deadline: "❌ Неверный формат даты. Используйте формат ДД.ММ.ГГГГ (например, 25.12.2026):"
+    deadline_saved: "✅ Дедлайн: {deadline_date}"
+    confirm_title: "📌 Подтверждение создания задачи"
+    view_title_confirm: "📝 Название: {title}"
+    view_prompt_confirm: "Создать задачу?"
+    view_description_confirm: "📄 Описание: {description}"
+    view_deadline_confirm: "📅 Дедлайн: {deadline_date}"
+    view_note_confirm: "📋 Заметка: {mentor_task}"
+    confirm_prompt: "Создать задачу?"
+    success_create: "✅ Задача создана\n\n📝 {task_title}\n🆔 ID: {task_id}"
+    error_create: "❌ Не удалось создать задачу."
+    cancel_create: "❌ Создание задачи отменено."
+    view_item: "{idx}. {title}"
+    view_title: "📋 Задачи ученика"
+    view_status: "   Статус: {status_text}"
+    view_deadline: "   📅 Дедлайн: {deadline_date}"
+    view_description: "   📄 {description}"
+    view_note: "   📋 Заметка: {mentor_task}"
+    view_empty: "📋 У ученика пока нет задач."
+    status_done: "✅ Выполнена"
+    status_cancelled: "❌ Отменена"
+    status_overdue: "⚠️ Просрочена"
+    status_open: "📌 Открыта"
+    success_cancel: "✅ Задача отменена\n\n📝 {task_title}"
+    error_cancel: "❌ Не удалось отменить задачу."
+
+  reports:
+    view_title: "📝 Отчёты ученика"
+    view_item: "{idx}. Неделя с {week_start_date}{problem_indicator}"
+    view_limit: "(показаны последние {limit} отчётов)"
+    view_empty: "📝 У ученика пока нет отчётов."
+    view_detail_title: "📝 Еженедельный отчёт"
+    view_detail_student: "👤 Ученик: {student_name}"
+    view_detail_week: "📅 Неделя с {week_start_date}"
+    view_detail_q1: "❓ Что делали на прошлой неделе?"
+    view_detail_q2: "\n✅ Какие проблемы решили?"
+    view_detail_q3: "\n⚠️ Какие проблемы не решены?"
+    error_list: "❌ Не удалось загрузить отчёты."
+    error_not_found: "❌ Отчёт не найден."
+    error_detail: "❌ Не удалось загрузить отчёт."
+    recent_title: "📝 Последние отчёты учеников"
+    recent_item: "{idx}. {student_name} — {week_start_date}{problem_indicator}"
+    recent_empty: "📝 Пока нет отчётов от учеников."
+
+  detailed_progress:
+    title: "📊 Прогресс детальный\n"
+    student_info: "👤 Информация об ученике"
+    education_title: "📚 Обучение"
+  deadline:
+    options:
+      plus_3: "📅 +3 дня ({date})"
+      plus_7: "📅 +7 дней ({date})"
+      plus_14: "📅 +14 дней ({date})"
+      custom: "📝 Своя дата"
+
+  tasks:
+    buttons:
+      create: "✅ Создать"
+      cancel_item: "❌ Отменить #{id}"
+
+  reports:
+    buttons:
+      open_item: "📄 Открыть #{id}"
+      to_list: "◀️ К списку отчётов"
+
+  dropout:
+    button_confirm: "✅ Подтвердить отчисление"
+
+mentor_analytics:
+  access_denied: "❌ Доступ запрещён. Вы не являетесь ментором."
+  no_data: "📈 Общая статистика\n\nДанных пока нет. Добавьте направления и учеников для начала работы."
+  summary_title: "📈 Общая статистика\n\n"
+  directions_summary_header: "📊 Сводка по направлениям:\n"
+  direction_item: |
+    
+    {direction_name}:
+      • Всего: {total_students}
+      • Активных: {active_students}
+      • На паузе: {paused_students}
+      • Отчислено: {dropped_students}
+      • С оффером: {completed_with_offer}
+  deadlines_header: "\n\n⏰ Дедлайны:\n"
+  deadlines_total: "  • Всего: {total_deadlines}\n"
+  deadlines_overdue: "  • Просрочено: {overdue_count}\n"
+  export_in_progress: "\n\n📎 Экспортирую детальные данные в CSV..."
+  caption_directions_summary: "📊 Сводка по направлениям"
+  caption_stages_progress: "📋 Прогресс по этапам"
+  caption_deadlines: "⏰ Дедлайны"
+  export_success: "✅ Экспорт завершён\n\nФайлы можно открыть в Excel, Google Sheets или любом другом редакторе таблиц."
+  error_generating_report: "❌ Ошибка при формировании отчёта. Попробуйте позже."
+
+registration:
+  welcome_prompt: "👋 Добро пожаловать!\n\nДля регистрации введите код приглашения, который вы получили от ментора."
+  error_code_not_found: "❌ Код не найден.\n\nПроверьте правильность кода и попробуйте снова."
+  error_code_used: "❌ Этот код уже был использован.\n\nОбратитесь к ментору за новым кодом."
+  code_accepted_prompt_timezone: "✅ Код принят!\n\nВыберите ваш часовой пояс:"
+  other_timezone_prompt: |
+    🌍 Выберите часовой пояс:
+
+    Вы можете:
+    • Выбрать UTC смещение кнопками
+    • Нажать «⏰ Ввести своё время» и отправить текущее время в формате HH:MM
+  input_local_time_prompt: |
+    ⏰ Введите ваше текущее локальное время в формате HH:MM
+
+    Например: 15:30
+
+    Бот определит ваш часовой пояс по разнице с UTC.
+  error_time_format: "❌ Неверный формат времени.\n\nПожалуйста, введите время в формате HH:MM (например: 15:30)\nИли вернитесь назад и выберите часовой пояс кнопками."
+  timezone_detected_confirm: "✅ По вашему времени определён часовой пояс:\n\n📍 {display_name}\n\nПодтвердите выбор:"
+  select_timezone_again: "Выберите ваш часовой пояс:"
+  error_no_invite_code_in_state: "❌ Ошибка: код приглашения не найден. Начните регистрацию заново с /start"
+  success: |
+    🎉 Регистрация завершена!
+
+    Направление: {direction_name}
+    Текущий этап: {first_stage_title}
+    Часовой пояс: {timezone_str}
+
+    Добро пожаловать в Sputnik Offer CRM!
+  error_direction_config: "❌ Ошибка конфигурации направления. Обратитесь к администратору."
+  error_generic: "❌ Произошла ошибка при регистрации. Попробуйте позже или обратитесь к администратору."
+  buttons:
+    other_timezone: "🌍 Другой"
+    input_time: "⏰ Ввести своё время"
+    back: "⬅️ Назад"
+    confirm: "✅ Подтвердить"
+    select_other: "❌ Выбрать другой"
+
+student_timezone:
+  change_prompt: "🌍 Смена часового пояса\n\nТекущий часовой пояс: {current_timezone}\n\nВыберите новый часовой пояс:"
+  error_student_not_found: "❌ Ошибка: студент не найден."
+  other_timezone_prompt: "🌍 Выберите часовой пояс из списка или введите своё время:"
+  select_timezone_again: "🌍 Выберите часовой пояс:"
+  input_local_time_prompt: "⏰ Введите ваше текущее местное время в формате ЧЧ:ММ\n\nНапример: 14:30"
+  error_time_format: "❌ Неверный формат времени.\n\nПожалуйста, введите время в формате ЧЧ:ММ (например, 14:30):"
+  timezone_detected_confirm: "Определён часовой пояс: {detected_timezone}\n\nПодтвердите выбор:"
+  already_using_timezone: "ℹ️ Вы уже используете часовой пояс {new_timezone}.\n\nЧасовой пояс не изменён."
+  main_menu_prompt: "Главное меню:"
+  success: |
+    ✅ Часовой пояс успешно изменён
+
+    Старый: {old_tz}
+    Новый: {new_tz}
+
+    Изменение вступит в силу для всех будущих операций.
+  error_update: "❌ Ошибка при обновлении часового пояса."
+
+timezone_names:
+  Europe/Moscow: "Москва"
+  Europe/Kaliningrad: "Калининград"
+  Europe/Samara: "Самара"
+  Asia/Yekaterinburg: "Екатеринбург"
+  Asia/Omsk: "Омск"
+  Asia/Krasnoyarsk: "Красноярск"
+  Asia/Novosibirsk: "Новосибирск"
+  Asia/Irkutsk: "Иркутск"
+  Asia/Vladivostok: "Владивосток"
+  Asia/Yerevan: "Ереван"
+  Asia/Tbilisi: "Тбилиси"
+  Asia/Dubai: "Дубай"
+  Asia/Almaty: "Алматы"
+  Asia/Bishkek: "Бишкек"
+  UTC: "UTC"
+  Etc/GMT-1: "UTC+1"
+  Etc/GMT-2: "UTC+2"
+  Etc/GMT-3: "UTC+3"
+  Etc/GMT-4: "UTC+4"
+  Etc/GMT-5: "UTC+5"
+  Etc/GMT-6: "UTC+6"
+  Etc/GMT-7: "UTC+7"
+  Etc/GMT-8: "UTC+8"
+  Etc/GMT-9: "UTC+9"
+  Etc/GMT-10: "UTC+10"
+  Etc/GMT-11: "UTC+11"
+  Etc/GMT-12: "UTC+12"
+
+student:
+  menu:
+    buttons:
+      change_timezone: "🌍 Сменить часовой пояс"
+      progress: "📊 Мой прогресс"
+      deadlines: "📅 Мои дедлайны"
+      tasks: "📌 Мои задачи"
+      send_report: "📝 Отправить"
+      help: "❓ Помощь"
+      skip: "⏭ Пропустить"
+  common:
+    access_denied: "❌ Ваш аккаунт неактивен."
+    on_pause: "⏸ Ваше обучение поставлено на паузу."
+    invalid_input: "❌ Пожалуйста, отправьте текстовое сообщение."
+    error_not_found: "❌ Студент не найден."
+    error_message: "❌ {message}"
+    info_message: "ℹ️ {message}"
+  progress:
+    not_found: "❌ Информация о прогрессе не найдена."
+    title: "📊 Ваш прогресс\n"
+    direction: "📚 Направление: {name}"
+    current_stage: "📍 Текущий этап: {title}"
+    start_date: "📅 Дата старта: {date}"
+    timezone: "🌍 Часовой пояс: {timezone}"
+    stages_completed: "✅ Пройдено этапов: {completed} из {total}"
+    footer: "Продолжайте в том же духе! 🚀"
+  deadlines:
+    not_found: "❌ Информация о дедлайнах не найдена."
+    stages_not_found: "❌ Информация об этапах не найдена."
+    title: "📅 Ваши дедлайны и этапы\n"
+    direction: "📚 Направление: {name}\n"
+    stage_completed: "✅ {title}"
+    stage_current: "📍 {title}"
+    stage_upcoming: "⏳ {title}"
+    status_completed: "Пройден"
+    status_current: "Текущий"
+    status_upcoming: "Предстоящий"
+    status_label: "   Статус: {status}"
+    deadline_overdue: "   ⏰ Дедлайн: {date} ⚠️ ПРОСРОЧЕН"
+    deadline_normal: "   ⏰ Дедлайн: {date}"
+  help:
+    text: "❓ Раздел помощи.\nЗдесь вы можете найти ответы на частые вопросы."
+  weekly_report:
+    question_1: "❓ Что вы сделали за эту неделю?"
+    question_2: "✅ Какие проблемы удалось решить?"
+    question_3: "⚠️ Какие проблемы остались нерешёнными?"
+    success: "✅ Отчёт за неделю с {date} успешно отправлен!"
+    error_submit: "❌ Ошибка отправки: {error}"
+    error_unexpected: "❌ Произошла непредвиденная ошибка."
+  tasks:
+    empty: "📋 У вас пока нет задач."
+    title: "📌 Ваши задачи\n"
+    task_item: "{idx}. {title}"
+    status_done: "✅ Выполнена"
+    status_cancelled: "❌ Отменена"
+    status_overdue: "⚠️ Просрочена"
+    status_open: "📌 В работе"
+    status_label: "   Статус: {text}"
+    deadline: "   📅 Дедлайн: {date}"
+    description: "   📄 {text}"
+    button_complete: "✅ Отметить выполненной #{idx}"
+    error_load: "❌ Ошибка при загрузке задач."
+    success_complete: "✅ Задача «{title}» отмечена как выполненная!"
+    error_not_found: "❌ Задача не найдена."
+    error_already_done: "❌ Эта задача уже выполнена."
+    error_invalid_transition: "❌ Невозможно изменить статус этой задачи."
+    error_generic: "❌ Ошибка при обновлении задачи."
+
+direction_management:
+  access_denied: "❌ Доступ запрещён. Вы не являетесь ментором."
+  common:
+    active_symbol: "✅"
+    inactive_symbol: "❌"
+    status_active: "Активен"
+    status_inactive: "Неактивен"
+    yes: "Да"
+    no: "Нет"
+    error_loading: "❌ Произошла ошибка при загрузке данных."
+    error_generic: "❌ Произошла непредвиденная ошибка."
+  buttons:
+    add_direction: "➕ Добавить направление"
+    back_to_menu: "◀️ В меню"
+    stages: "📚 Этапы"
+    deactivate: "❌ Деактивировать"
+    back_to_directions_list: "◀️ К списку направлений"
+    add_stage: "➕ Добавить этап"
+    back_to_direction: "◀️ К направлению"
+    back_to_stages_list: "◀️ К списку этапов"
+  directions:
+    list_title: "📚 Управление направлениями"
+    list_empty: "Список направлений пуст."
+    list_prompt: "Выберите направление для управления:"
+    list_item: "{status} {name}"
+    details_title: "📚 Направление: {name}"
+    details_code: "🔑 Код: {code}"
+    details_status: "Состояние: {status}"
+    deactivate_error_not_found: "❌ Направление не найдено."
+    add_prompt_code: "Введите уникальный код (например: python, qa):"
+    add_error_code_format: "❌ Код не может быть пустым или содержать пробелы."
+    add_prompt_name: "Введите название (например: Python-разработчик):"
+    add_error_name_empty: "❌ Название не может быть пустым."
+    add_success: "✅ Направление успешно создано!\nКод: {code}\nНазвание: {name}"
+    add_error_code_exists: "❌ Ошибка: {error_message}"
+    add_error_generic: "❌ Произошла ошибка при создании направления."
+    deactivate_confirm_title: "⚠️ Деактивация направления"
+    deactivate_confirm_message: "Вы уверены? Студенты больше не смогут выбрать его при регистрации."
+    deactivate_success: "✅ Направление «{name}» деактивировано."
+    deactivate_error_in_use: "❌ Ошибка: {error_message}"
+  stages:
+    list_title: "📚 Этапы направления: {direction_name}"
+    list_empty: "Список этапов пуст."
+    list_prompt: "Выберите этап для управления:"
+    list_item: "{status} {number}. {title}"
+    details_title: "📍 Этап {stage_number}: {title}"
+    details_status: "Состояние: {status}"
+    details_description: "Описание: {description}"
+    details_planned_duration: "Длительность (дней): {duration}"
+    deactivate_error_not_found: "❌ Этап не найден."
+    add_prompt_title: "Введите название нового этапа:"
+    add_error_title_empty: "❌ Название не может быть пустым."
+    add_prompt_description: "Введите описание этапа или отправьте '-' (минус), чтобы пропустить:"
+    add_prompt_duration: "Введите планируемую длительность этапа в днях (число) или отправьте '-' (минус), чтобы пропустить:"
+    add_error_duration_positive: "❌ Длительность должна быть положительным числом."
+    add_error_duration_format: "❌ Пожалуйста, введите число."
+    add_success: "✅ Этап {stage_number} «{title}» успешно добавлен!"
+    add_error_direction_not_found: "❌ Направление не найдено."
+    add_error_generic: "❌ Произошла ошибка при добавлении этапа."
+    deactivate_confirm_title: "⚠️ Деактивация этапа"
+    deactivate_confirm_message: "Вы уверены, что хотите деактивировать этот этап?"
+    deactivate_success: "✅ Этап «{title}» деактивирован."
+    deactivate_error_in_use: "❌ Ошибка: {error_message}"
+    deactivate_error_generic: "❌ Произошла ошибка при деактивации этапа."

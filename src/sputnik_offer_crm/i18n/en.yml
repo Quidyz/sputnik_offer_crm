@@ -1,0 +1,563 @@
+mentor:
+  menu:
+    title: "👨‍🏫 Mentor Menu"
+    description: "Choose an action:"
+    buttons:
+      new_invite_code: "➕ New invite code"
+      find_student: "👤 Find student"
+      recent_reports: "📝 Recent reports"
+      last_students: "👥 Recent students"
+      directional_and_stages: "📚 Directions and stages"
+      overall_progress: "📈 Overall statistics"
+
+  direction_selection:
+    cancel: "❌ Cancel"
+    apply: "✅ Select"
+
+  timezone_fallback:
+    back: "⬅️ Back"
+    next: "➡️ Next"
+
+  make_mentor:
+    usage: "❌ Usage: /make_mentor <telegram_id>"
+    invalid_id: "❌ Invalid telegram_id."
+    access_denied: "❌ Access denied. Command available only to mentors."
+    user_not_found: "❌ User with this telegram_id not found in the system."
+    success: "✅ Mentor rights granted to user {target_telegram_id}."
+
+  revoke_mentor:
+    usage: "❌ Usage: /revoke_mentor <telegram_id>"
+    invalid_id: "❌ Invalid telegram_id."
+    access_denied: "❌ Access denied. Command available only to mentors."
+    user_not_found: "❌ Mentor with this telegram_id not found."
+    success: "✅ Mentor rights revoked for user {target_telegram_id}."
+
+  make_mentor_admin:
+    usage: "❌ Usage: /make_mentor_admin <telegram_id>"
+    invalid_id: "❌ Invalid telegram_id."
+    access_denied: "❌ Access denied. Command available only to mentor-admins."
+    user_not_found: "❌ User with this telegram_id not found in the system."
+    success: "✅ Mentor-admin rights granted to user {target_telegram_id}."
+
+  list_mentors:
+    access_denied: "❌ Access denied. Command available only to mentors."
+    empty: "ℹ️ Mentor list is empty."
+    title: "👨‍🏫 Mentors List\n"
+    item: "{idx}. {full_name} | id:{telegram_id} | user:{username} | {status}"
+    status_active: "active"
+    status_inactive: "inactive"
+
+  invite_code:
+    access_denied: "❌ Access denied. You are not a mentor."
+    no_directions: "❌ No directions available.\n\nContact the administrator to set up directions."
+    select_direction: "📚 Select a direction for the new invite code:"
+    select_timezone: "🌍 Select recommended timezone for the student:\n\n(The student can change it during registration)"
+    other_timezone: "🌍 Select timezone:"
+    cancel: "❌ Code creation cancelled."
+    error_timezone: "❌ Timezone selection error. Try again."
+    error_no_direction: "❌ Error: no direction selected. Start code creation again."
+    error_access_denied: "❌ Access denied."
+    error_direction_unavailable: "❌ Direction unavailable. Start code creation again."
+    success: "✅ Invite code created!\n\n🔑 Code: <code>{code}</code>\n📚 Direction: {direction}\n🌍 Recommended timezone: {timezone}\n\nℹ️ The code is for one-time use and valid until first used.\nSend it to the student for registration."
+    error_gen_failed: "❌ Failed to create code. Try again later or contact the administrator."
+    error_unexpected: "❌ An error occurred while creating the code. Try again later."
+
+  student_search:
+    access_denied: "❌ Access denied. You are not a mentor."
+    prompt: "🔍 Student search\n\nEnter to search:\n• Telegram username (with or without @)\n• First or last name\n• Telegram ID"
+    invalid_input: "Please send a text message."
+    not_found: "❌ No students found for query: {query}\n\nTry a different query or check your input."
+    results_title: "🔍 Students found: {count}\n\nSelect a student:"
+    result_item: "{first_name}{last_name}{username}{direction}"
+    cancel: "❌ Search cancelled."
+    menu_prompt: "👨‍🏫 Mentor Menu\n\nChoose an action:"
+
+  recent_students:
+    empty: "ℹ️ The list of recent students is empty."
+    title: "👥 Recent students ({count}):\n\nSelect a student:"
+    error_list: "❌ Failed to load the list of recent students."
+
+  common:
+    buttons:
+      cancel: "❌ Cancel"
+      confirm: "✅ Confirm"
+      back: "◀️ Back"
+      skip: "⏭ Skip"
+
+  student_card:
+    not_found: "❌ Student information not found."
+    title: "👤 Student Card"
+    first_name: "📛 First Name: {first_name}"
+    last_name: "   Last Name: {last_name}"
+    username: "💬 Username: @{username}"
+    telegram_id: "🆔 Telegram ID: {telegram_id}"
+    direction: "📚 Direction: {direction_name}"
+    current_stage: "📍 Current stage: {stage_title}"
+    start_date: "📅 Start date: {start_date}"
+    timezone: "🌍 Timezone: {timezone}"
+    status_line: "{status_emoji} Status: {status_text}"
+    status_active: "Active"
+    status_paused: "On pause"
+    status_dropped: "Inactive (dropped out)"
+    status_offer: "Completed with an offer"
+    offer_title: "🎉 Completed with an offer:"
+    offer_company: "🏢 Company: {company}"
+    offer_position: "💼 Position: {position}"
+    offer_date: "📅 Date received: {offer_date}"
+    deadlines_title: "📅 Upcoming deadlines:"
+    deadlines_empty: "📅 Deadlines: not set"
+    deadline_item: "{status_emoji} {title}\n   Due: {date}{overdue_text}"
+    overdue_label: "   (overdue)"
+    reports_title: "📝 Recent reports:"
+    reports_empty: "📝 Reports: none submitted yet"
+    report_week: "📅 Week of {week_start_date}:"
+    report_what_did: "• What was done: {answer_what_did}"
+    report_solved: "• Problems solved: {answer_problems_solved}"
+    report_unsolved: "• Help needed: {answer_problems_unsolved}"
+    buttons:
+      move_next: "➡️ Move to next stage"
+      select_stage: "🎯 Select stage manually"
+      change_deadline: "📅 Change current stage deadline"
+      bulk_deadlines: "📋 Set deadlines for all stages"
+      offer_completion: "✅ Complete / received offer"
+      add_task: "📌 Add task"
+      view_tasks: "📋 Student tasks"
+      view_reports: "📝 Student reports"
+      detailed_progress: "📊 Detailed progress"
+      resume: "▶️ Resume"
+      pause: "⏸ Put on pause"
+      dropout: "❌ Drop out"
+      back_to_card: "◀️ Back to student card"
+
+  move_stage:
+    access_denied_mentor: "❌ Access denied. You are not a mentor."
+    access_denied_general: "❌ Access denied."
+    not_found: "❌ Student not found."
+    no_progress: "❌ The student has no progress record."
+    already_final: "ℹ️ The student is already at the final stage.\n\nCurrent stage: {current_stage_title}"
+    already_final_simple: "ℹ️ The student is already at the final stage."
+    error_get_next: "❌ Failed to retrieve information about the next stage."
+    confirm_title: "➡️ Move to the next stage\n\n👤 Student: {student_name}\n\n📍 Current stage:\n{current_stage_title}\n\n➡️ Next stage:\n{next_stage_title}\n\nConfirm the move:"
+    success: "✅ Student successfully moved to the next stage!\n\n➡️ New stage: {next_stage_title}"
+    error_move: "❌ Failed to move student to the next stage."
+    cancel: "❌ Move cancelled."
+
+  manual_stage:
+    access_denied_mentor: "❌ Access denied. You are not a mentor."
+    access_denied_general: "❌ Access denied."
+    not_found: "❌ Student not found."
+    no_progress: "❌ The student has no progress record."
+    error_list: "❌ Failed to retrieve the list of stages."
+    empty_list: "❌ No available stages in the student's direction."
+    select_prompt: "🎯 Manual stage selection\n\nSelect a stage for the student:"
+    error_stage_not_found: "❌ Selected stage not found."
+    already_on_stage: "ℹ️ The student is already on this stage.\n\nCurrent stage: {current_stage_title}"
+    already_on_stage_simple: "ℹ️ The student is already on this stage."
+    error_prep: "❌ An error occurred while preparing the confirmation."
+    confirm_title: "🎯 Manual stage selection\n\n👤 Student: {student_name}\n\n📍 Current stage:\n{current_stage_title}\n\n➡️ New stage:\n{target_stage_title}\n\nConfirm the move:"
+    success: "✅ Student successfully moved to the selected stage!\n\n➡️ New stage: {target_stage_title}"
+    error_not_in_direction: "❌ Selected stage does not belong to the student's direction."
+    error_move: "❌ Failed to move student to the selected stage."
+    cancel: "❌ Stage selection cancelled."
+
+  deadline_management:
+    access_denied: "❌ Access denied. You are not a mentor."
+    access_denied_general: "❌ Access denied."
+    not_found: "❌ Student not found."
+    no_progress: "❌ The student has no progress record."
+    error_get_info: "❌ Failed to retrieve deadline information."
+    title: "📅 Change current stage deadline\n\n📍 Current stage: {stage_title}"
+    current_val: "⏰ Current deadline: {deadline_date}"
+    no_deadline: "⏰ Deadline is not set"
+    prompt: "Select a new deadline:"
+    custom_prompt: "📝 Enter deadline date\n\nFormat: DD.MM.YYYY\nExample: 25.12.2026"
+    error_no_msg: "Please send a text message with the date."
+    error_format: "❌ Invalid date format.\n\nUse format: DD.MM.YYYY\nExample: 25.12.2026"
+    error_past: "❌ Date cannot be in the past.\n\nEnter a date in the future."
+    error_session: "❌ Error: session data lost. Start over."
+    confirm_title: "📅 Confirm deadline change\n\n📍 Stage: {stage_title}"
+    confirm_current: "⏰ Current deadline: {old_deadline_str}"
+    confirm_new: "➡️ New deadline: {new_deadline_str}"
+    confirm_prompt: "Confirm the change:"
+    error_prep: "❌ An error occurred."
+    cancel: "❌ Deadline change cancelled."
+    success: "✅ Deadline successfully changed!\n\n📍 Stage: {stage_title}\n📅 New deadline: {deadline_str}"
+    error_change: "❌ Failed to change deadline."
+
+  bulk_deadlines:
+    preview_title: "📋 Setting deadlines for all stages\n\n👤 Student: {student_name}\n📚 Direction: {direction_name}\n\nCalculated deadlines:\n"
+    preview_item: "📍 {stage_title}\n   📅 {deadline_date}"
+    confirm_prompt: "Confirm deadlines setting:"
+    error_stages_not_found: "❌ No stages found for the student's direction."
+    success: "✅ Deadlines successfully set!\n\nDeadlines set: {count}"
+    error_set: "❌ Failed to set deadlines."
+    cancel: "❌ Deadline setting cancelled."
+
+  dropout:
+    confirm_title: "❌ Student dropout\n\n👤 Student: {student_name}"
+    attention_header: "⚠️ Attention:"
+    attention_items: "• The student will be dropped out\n• All data (progress, reports, tasks) will be saved\n• The student will not be able to use active bot functions"
+    confirm_prompt: "Confirm dropout:"
+    success: "✅ Student dropped out\n\n👤 {student_name}\n\nAll data has been saved."
+    error_set: "❌ Failed to drop out student."
+    cancel: "❌ Dropout cancelled."
+
+  offer_completion:
+    prompt_company: "✅ Completion with an offer\n\n👤 Student: {student_name}\n\nEnter the company name:"
+    prompt_position: "🏢 Company: {company}\n\nNow enter the position title:"
+    error_no_msg_company: "Please send a text message with the company name."
+    error_empty_company: "Company name cannot be empty. Enter the company name:"
+    error_too_long_company: "Company name is too long (max 500 characters). Enter the company name:"
+    error_no_msg_position: "Please send a text message with the position title."
+    error_empty_position: "Position title cannot be empty. Enter the position title:"
+    error_too_long_position: "Position title is too long (max 500 characters). Enter the position title:"
+    confirm_title: "✅ Confirm completion with an offer\n\n👤 Student: {student_name}\n🏢 Company: {company}\n💼 Position: {position}"
+    confirm_prompt: "Confirm completion:"
+    already_done: "ℹ️ The student has already completed with an offer.\n\n🏢 Company: {student_offer_company}\n💼 Position: {student_offer_position}\n📅 Date received: {offer_date}"
+    already_done_simple: "ℹ️ The student has already completed with an offer."
+    success: "✅ Student successfully completed with an offer!\n\n👤 {student_name}\n🏢 Company: {company}\n💼 Position: {position}\n📅 Date: {offer_date}\n\nCongratulations on the successful completion!"
+    error_session: "❌ Error: offer data lost. Start over."
+    error_change: "❌ Failed to complete student with an offer."
+    cancel: "❌ Completion with an offer cancelled."
+
+  pause:
+    confirm_title: "⏸ Put on pause\n\n👤 Student: {student_name}"
+    attention_header: "⚠️ Attention:"
+    attention_items: "• The student will be put on pause\n• All data (progress, reports, tasks) will be saved\n• The student will not be able to send reports or use active functions\n• You can resume the student later"
+    confirm_prompt: "Confirm pause:"
+    success: "⏸ Student put on pause\n\n👤 {student_name}\n\nAll data has been saved. You can resume the student later."
+    error_set: "❌ Failed to put student on pause."
+    cancel: "❌ Pause cancelled."
+
+  status_errors:
+    student_not_found: "❌ Student not found."
+    already_dropped: "ℹ️ The student is already dropped out."
+    already_paused: "ℹ️ The student is already on pause."
+    not_paused: "ℹ️ The student is not on pause."
+    inactive_offer: "ℹ️ The student is inactive (dropped out). Completion with an offer is only available for active students."
+
+  resume:
+    confirm_title: "▶️ Resume student\n\n👤 Student: {student_name}"
+    attention_items: "The student will be resumed and will be able to use active bot functions again."
+    confirm_prompt: "Confirm resume:"
+    success: "▶️ Student resumed\n\n👤 {student_name}\n\nThe student can now use active bot functions again."
+    error_set: "❌ Failed to resume student."
+    cancel: "❌ Resume cancelled."
+
+  tasks:
+    create_title: "📌 Create task"
+    create_prompt_title: "Enter task title:"
+    error_empty_title: "❌ Task title cannot be empty. Try again:"
+    create_prompt_description: "✅ Title: {title}\n\nEnter the task description or click 'Skip':"
+    create_prompt_deadline: "Enter deadline in DD.MM.YYYY format or click 'Skip':"
+    create_desc_saved: "✅ Description saved"
+    create_prompt_note: "Enter a note for yourself (mentor_task) or click 'Skip':"
+    error_format_deadline: "❌ Invalid date format. Use DD.MM.YYYY format (e.g., 25.12.2026):"
+    deadline_saved: "✅ Deadline: {deadline_date}"
+    confirm_title: "📌 Confirm task creation"
+    view_title_confirm: "📝 Title: {title}"
+    view_prompt_confirm: "Create task?"
+    view_description_confirm: "📄 Description: {description}"
+    view_deadline_confirm: "📅 Deadline: {deadline_date}"
+    view_note_confirm: "📋 Note: {mentor_task}"
+    confirm_prompt: "Create task?"
+    success_create: "✅ Task created\n\n📝 {task_title}\n🆔 ID: {task_id}"
+    error_create: "❌ Failed to create task."
+    cancel_create: "❌ Task creation cancelled."
+    view_item: "{idx}. {title}"
+    view_title: "📋 Student tasks"
+    view_status: "   Status: {status_text}"
+    view_deadline: "   📅 Deadline: {deadline_date}"
+    view_description: "   📄 {description}"
+    view_note: "   📋 Note: {mentor_task}"
+    view_empty: "📋 The student has no tasks yet."
+    status_done: "✅ Completed"
+    status_cancelled: "❌ Cancelled"
+    status_overdue: "⚠️ Overdue"
+    status_open: "📌 Open"
+    success_cancel: "✅ Task cancelled\n\n📝 {task_title}"
+    error_cancel: "❌ Failed to cancel task."
+
+  reports:
+    view_title: "📝 Student reports"
+    view_item: "{idx}. Week from {week_start_date}{problem_indicator}"
+    view_limit: "(showing last {limit} reports)"
+    view_empty: "📝 The student has no reports yet."
+    view_detail_title: "📝 Weekly report"
+    view_detail_student: "👤 Student: {student_name}"
+    view_detail_week: "📅 Week of {week_start_date}"
+    view_detail_q1: "❓ What did you do last week?"
+    view_detail_q2: "\n✅ What problems did you solve?"
+    view_detail_q3: "\n⚠️ What problems remain unsolved?"
+    error_list: "❌ Failed to load reports."
+    error_not_found: "❌ Report not found."
+    error_detail: "❌ Failed to load report details."
+    recent_title: "📝 Recent student reports"
+    recent_item: "{idx}. {student_name} — {week_start_date}{problem_indicator}"
+    recent_empty: "📝 No reports from students yet."
+
+  detailed_progress:
+    title: "📊 Detailed progress\n"
+    student_info: "👤 Student Information"
+    education_title: "📚 Education"
+  deadline:
+    options:
+      plus_3: "📅 +3 days ({date})"
+      plus_7: "📅 +7 days ({date})"
+      plus_14: "📅 +14 days ({date})"
+      custom: "📝 Custom date"
+
+  tasks:
+    buttons:
+      create: "✅ Create"
+      cancel_item: "❌ Cancel #{id}"
+
+  reports:
+    buttons:
+      open_item: "📄 Open #{id}"
+      to_list: "◀️ Back to reports list"
+
+  dropout:
+    button_confirm: "✅ Confirm dropout"
+
+mentor_analytics:
+  access_denied: "❌ Access denied. You are not a mentor."
+  no_data: "📈 Overall statistics\n\nNo data yet. Add directions and students to start working."
+  summary_title: "📈 Overall statistics\n\n"
+  directions_summary_header: "📊 Directions summary:\n"
+  direction_item: |
+    
+    {direction_name}:
+      • Total: {total_students}
+      • Active: {active_students}
+      • On pause: {paused_students}
+      • Dropped out: {dropped_students}
+      • With offer: {completed_with_offer}
+  deadlines_header: "\n\n⏰ Deadlines:\n"
+  deadlines_total: "  • Total: {total_deadlines}\n"
+  deadlines_overdue: "  • Overdue: {overdue_count}\n"
+  export_in_progress: "\n\n📎 Exporting detailed data to CSV..."
+  caption_directions_summary: "📊 Directions summary"
+  caption_stages_progress: "📋 Stages progress"
+  caption_deadlines: "⏰ Deadlines"
+  export_success: "✅ Export completed\n\nFiles can be opened in Excel, Google Sheets, or any other spreadsheet editor."
+  error_generating_report: "❌ Error generating report. Try again later."
+
+registration:
+  welcome_prompt: "👋 Welcome!\n\nTo register, enter the invite code you received from your mentor."
+  error_code_not_found: "❌ Code not found.\n\nCheck the code and try again."
+  error_code_used: "❌ This code has already been used.\n\nContact your mentor for a new code."
+  code_accepted_prompt_timezone: "✅ Code accepted!\n\nSelect your timezone:"
+  other_timezone_prompt: |
+    🌍 Select a timezone:
+
+    You can:
+    • Choose UTC offset using buttons
+    • Click «⏰ Enter custom time» and send your current time in HH:MM format
+  input_local_time_prompt: |
+    ⏰ Enter your current local time in HH:MM format
+
+    Example: 15:30
+
+    The bot will determine your timezone based on the difference from UTC.
+  error_time_format: "❌ Invalid time format.\n\nPlease enter the time in HH:MM format (e.g.: 15:30)\nOr go back and select a timezone using the buttons."
+  timezone_detected_confirm: "✅ Based on your time, the determined timezone is:\n\n📍 {display_name}\n\nConfirm selection:"
+  select_timezone_again: "Select your timezone:"
+  error_no_invite_code_in_state: "❌ Error: invite code not found. Start registration again with /start"
+  success: |
+    🎉 Registration completed!
+
+    Direction: {direction_name}
+    Current stage: {first_stage_title}
+    Timezone: {timezone_str}
+
+    Welcome to Sputnik Offer CRM!
+  error_direction_config: "❌ Direction configuration error. Contact the administrator."
+  error_generic: "❌ An error occurred during registration. Try again later or contact the administrator."
+  buttons:
+    other_timezone: "🌍 Other"
+    input_time: "⏰ Enter custom time"
+    back: "⬅️ Back"
+    confirm: "✅ Confirm"
+    select_other: "❌ Select another"
+
+student_timezone:
+  change_prompt: "🌍 Change timezone\n\nCurrent timezone: {current_timezone}\n\nSelect a new timezone:"
+  error_student_not_found: "❌ Error: student not found."
+  other_timezone_prompt: "🌍 Select a timezone from the list or enter your time:"
+  select_timezone_again: "🌍 Select a timezone:"
+  input_local_time_prompt: "⏰ Enter your current local time in HH:MM format\n\nExample: 14:30"
+  error_time_format: "❌ Invalid time format.\n\nPlease enter the time in HH:MM format (e.g., 14:30):"
+  timezone_detected_confirm: "Determined timezone: {detected_timezone}\n\nConfirm selection:"
+  already_using_timezone: "ℹ️ You are already using the {new_timezone} timezone.\n\nTimezone not changed."
+  main_menu_prompt: "Main menu:"
+  success: |
+    ✅ Timezone successfully changed
+
+    Old: {old_tz}
+    New: {new_tz}
+
+    The change will take effect for all future operations.
+  error_update: "❌ Error updating timezone."
+
+timezone_names:
+  Europe/Moscow: "Moscow"
+  Europe/Kaliningrad: "Kaliningrad"
+  Europe/Samara: "Samara"
+  Asia/Yekaterinburg: "Yekaterinburg"
+  Asia/Omsk: "Omsk"
+  Asia/Krasnoyarsk: "Krasnoyarsk"
+  Asia/Novosibirsk: "Novosibirsk"
+  Asia/Irkutsk: "Irkutsk"
+  Asia/Vladivostok: "Vladivostok"
+  Asia/Yerevan: "Yerevan"
+  Asia/Tbilisi: "Tbilisi"
+  Asia/Dubai: "Dubai"
+  Asia/Almaty: "Almaty"
+  Asia/Bishkek: "Bishkek"
+  UTC: "UTC"
+  Etc/GMT-1: "UTC+1"
+  Etc/GMT-2: "UTC+2"
+  Etc/GMT-3: "UTC+3"
+  Etc/GMT-4: "UTC+4"
+  Etc/GMT-5: "UTC+5"
+  Etc/GMT-6: "UTC+6"
+  Etc/GMT-7: "UTC+7"
+  Etc/GMT-8: "UTC+8"
+  Etc/GMT-9: "UTC+9"
+  Etc/GMT-10: "UTC+10"
+  Etc/GMT-11: "UTC+11"
+  Etc/GMT-12: "UTC+12"
+
+student:
+  menu:
+    buttons:
+      change_timezone: "🌍 Change timezone"
+      progress: "📊 My progress"
+      deadlines: "📅 My deadlines"
+      tasks: "📌 My tasks"
+      send_report: "📝 Send report"
+      help: "❓ Help"
+      skip: "⏭ Skip"
+  common:
+    access_denied: "❌ Your account is inactive."
+    on_pause: "⏸ Your education is put on pause."
+    invalid_input: "❌ Please send a text message."
+    error_not_found: "❌ Student not found."
+    error_message: "❌ {message}"
+    info_message: "ℹ️ {message}"
+  progress:
+    not_found: "❌ Progress information not found."
+    title: "📊 Your progress\n"
+    direction: "📚 Direction: {name}"
+    current_stage: "📍 Current stage: {title}"
+    start_date: "📅 Start date: {date}"
+    timezone: "🌍 Timezone: {timezone}"
+    stages_completed: "✅ Stages completed: {completed} out of {total}"
+    footer: "Keep up the good work! 🚀"
+  deadlines:
+    not_found: "❌ Deadline information not found."
+    stages_not_found: "❌ Stage information not found."
+    title: "📅 Your deadlines and stages\n"
+    direction: "📚 Direction: {name}\n"
+    stage_completed: "✅ {title}"
+    stage_current: "📍 {title}"
+    stage_upcoming: "⏳ {title}"
+    status_completed: "Completed"
+    status_current: "Current"
+    status_upcoming: "Upcoming"
+    status_label: "   Status: {status}"
+    deadline_overdue: "   ⏰ Deadline: {date} ⚠️ OVERDUE"
+    deadline_normal: "   ⏰ Deadline: {date}"
+  help:
+    text: "❓ Help section.\nHere you can find answers to frequently asked questions."
+  weekly_report:
+    question_1: "❓ What did you do this week?"
+    question_2: "✅ What problems were solved?"
+    question_3: "⚠️ What problems remained unsolved?"
+    success: "✅ Report for the week of {date} successfully sent!"
+    error_submit: "❌ Submission error: {error}"
+    error_unexpected: "❌ An unexpected error occurred."
+  tasks:
+    empty: "📋 You have no tasks yet."
+    title: "📌 Your tasks\n"
+    task_item: "{idx}. {title}"
+    status_done: "✅ Completed"
+    status_cancelled: "❌ Cancelled"
+    status_overdue: "⚠️ Overdue"
+    status_open: "📌 Open"
+    status_label: "   Status: {text}"
+    deadline: "   📅 Deadline: {date}"
+    description: "   📄 {text}"
+    button_complete: "✅ Mark as completed #{idx}"
+    error_load: "❌ Error loading tasks."
+    success_complete: "✅ Task «{title}» marked as completed!"
+    error_not_found: "❌ Task not found."
+    error_already_done: "❌ This task is already completed."
+    error_invalid_transition: "❌ Cannot change the status of this task."
+    error_generic: "❌ Error updating task."
+
+direction_management:
+  access_denied: "❌ Access denied. You are not a mentor."
+  common:
+    active_symbol: "✅"
+    inactive_symbol: "❌"
+    status_active: "Active"
+    status_inactive: "Inactive"
+    yes: "Yes"
+    no: "No"
+    error_loading: "❌ An error occurred while loading data."
+    error_generic: "❌ An unexpected error occurred."
+  buttons:
+    add_direction: "➕ Add direction"
+    back_to_menu: "◀️ Back to menu"
+    stages: "📚 Stages"
+    deactivate: "❌ Deactivate"
+    back_to_directions_list: "◀️ Back to directions list"
+    add_stage: "➕ Add stage"
+    back_to_direction: "◀️ Back to direction"
+    back_to_stages_list: "◀️ Back to stages list"
+  directions:
+    list_title: "📚 Direction Management"
+    list_empty: "Directions list is empty."
+    list_prompt: "Select a direction to manage:"
+    list_item: "{status} {name}"
+    details_title: "📚 Direction: {name}"
+    details_code: "🔑 Code: {code}"
+    details_status: "Status: {status}"
+    deactivate_error_not_found: "❌ Direction not found."
+    add_prompt_code: "Enter a unique code (e.g., python, qa):"
+    add_error_code_format: "❌ Code cannot be empty or contain spaces."
+    add_prompt_name: "Enter a name (e.g., Python Developer):"
+    add_error_name_empty: "❌ Name cannot be empty."
+    add_success: "✅ Direction successfully created!\nCode: {code}\nName: {name}"
+    add_error_code_exists: "❌ Error: {error_message}"
+    add_error_generic: "❌ An error occurred while creating the direction."
+    deactivate_confirm_title: "⚠️ Deactivate direction"
+    deactivate_confirm_message: "Are you sure? Students will no longer be able to select it during registration."
+    deactivate_success: "✅ Direction «{name}» deactivated."
+    deactivate_error_in_use: "❌ Error: {error_message}"
+  stages:
+    list_title: "📚 Stages for direction: {direction_name}"
+    list_empty: "Stages list is empty."
+    list_prompt: "Select a stage to manage:"
+    list_item: "{status} {number}. {title}"
+    details_title: "📍 Stage {stage_number}: {title}"
+    details_status: "Status: {status}"
+    details_description: "Description: {description}"
+    details_planned_duration: "Duration (days): {duration}"
+    deactivate_error_not_found: "❌ Stage not found."
+    add_prompt_title: "Enter the name of the new stage:"
+    add_error_title_empty: "❌ Name cannot be empty."
+    add_prompt_description: "Enter stage description or send '-' (minus) to skip:"
+    add_prompt_duration: "Enter planned duration in days (number) or send '-' (minus) to skip:"
+    add_error_duration_positive: "❌ Duration must be a positive number."
+    add_error_duration_format: "❌ Please enter a number."
+    add_success: "✅ Stage {stage_number} «{title}» successfully added!"
+    add_error_direction_not_found: "❌ Direction not found."
+    add_error_generic: "❌ An error occurred while adding the stage."
+    deactivate_confirm_title: "⚠️ Deactivate stage"
+    deactivate_confirm_message: "Are you sure you want to deactivate this stage?"
+    deactivate_success: "✅ Stage «{title}» deactivated."
+    deactivate_error_in_use: "❌ Error: {error_message}"
+    deactivate_error_generic: "❌ An error occurred while deactivating the stage."
