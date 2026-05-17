@@ -12,6 +12,7 @@ from sputnik_offer_crm.bot.handlers.registration import (
     handle_timezone_selection,
 )
 from sputnik_offer_crm.bot.states import RegistrationStates
+from sputnik_offer_crm.i18n import t
 
 pytest_plugins = ["tests.fixtures.db_fixtures"]
 
@@ -25,6 +26,7 @@ def mock_callback():
     callback.from_user.first_name = "Test"
     callback.from_user.last_name = "User"
     callback.from_user.username = "testuser"
+    callback.from_user.language_code = "ru"
     callback.answer = AsyncMock()
     callback.message = MagicMock(spec=Message)
     callback.message.edit_text = AsyncMock()
@@ -56,7 +58,7 @@ class TestTimezoneHandlers:
 
         mock_callback.answer.assert_called_once()
         mock_callback.message.edit_text.assert_called_once()
-        assert "Выберите часовой пояс" in mock_callback.message.edit_text.call_args[0][0]
+        assert mock_callback.message.edit_text.call_args[0][0] == t("ru", "registration.other_timezone_prompt")
 
     @patch("sputnik_offer_crm.bot.handlers.registration.get_timezone_keyboard")
     async def test_handle_timezone_selection_back(self, mock_keyboard, mock_callback, mock_state):
@@ -77,7 +79,7 @@ class TestTimezoneHandlers:
 
         mock_callback.answer.assert_called_once()
         mock_callback.message.edit_text.assert_called_once()
-        assert "Введите ваше текущее локальное время" in mock_callback.message.edit_text.call_args[0][0]
+        assert mock_callback.message.edit_text.call_args[0][0] == t("ru", "registration.input_local_time_prompt")
         mock_state.set_state.assert_called_once_with(RegistrationStates.waiting_for_local_time)
 
     @patch("sputnik_offer_crm.bot.handlers.registration.complete_registration")
@@ -108,7 +110,7 @@ class TestCompleteRegistration:
         await complete_registration(mock_callback, mock_state, "Europe/Moscow")
 
         mock_callback.message.edit_text.assert_called_once()
-        assert "Ошибка" in mock_callback.message.edit_text.call_args[0][0]
+        assert mock_callback.message.edit_text.call_args[0][0] == t("ru", "registration.error_no_invite_code_in_state")
         mock_state.clear.assert_called_once()
 
     @patch("sputnik_offer_crm.bot.handlers.registration.get_session")
@@ -121,5 +123,12 @@ class TestCompleteRegistration:
         await complete_registration(mock_callback, mock_state, "Europe/Moscow")
 
         mock_callback.message.edit_text.assert_called_once()
-        assert "Регистрация завершена" in mock_callback.message.edit_text.call_args[0][0]
+        expected_text = t(
+            "ru",
+            "registration.success",
+            direction_name="Python Development",
+            first_stage_title="Основы Python",
+            timezone_str="Europe/Moscow",
+        )
+        assert mock_callback.message.edit_text.call_args[0][0] == expected_text
         mock_state.clear.assert_called_once()

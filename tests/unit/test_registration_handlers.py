@@ -12,6 +12,7 @@ from sputnik_offer_crm.bot.handlers.registration import (
     process_invite_code,
 )
 from sputnik_offer_crm.bot.states import RegistrationStates
+from sputnik_offer_crm.i18n import t
 from sputnik_offer_crm.services import InviteCodeAlreadyUsedError, InviteCodeNotFoundError
 
 pytest_plugins = ["tests.fixtures.db_fixtures"]
@@ -26,6 +27,7 @@ def mock_message():
     message.from_user.first_name = "Test"
     message.from_user.last_name = "User"
     message.from_user.username = "testuser"
+    message.from_user.language_code = "ru"
     message.answer = AsyncMock()
     return message
 
@@ -107,7 +109,7 @@ class TestCmdStart:
         await cmd_start(mock_message, mock_state, mock_command)
 
         mock_message.answer.assert_called_once()
-        assert "код приглашения" in mock_message.answer.call_args[0][0].lower()
+        assert mock_message.answer.call_args[0][0] == t("ru", "registration.welcome_prompt")
         mock_state.set_state.assert_called_once_with(RegistrationStates.waiting_for_code)
 
 
@@ -124,7 +126,7 @@ class TestProcessInviteCode:
         await process_invite_code(mock_message, mock_state, "NOTEXIST")
 
         mock_message.answer.assert_called_once()
-        assert "не найден" in mock_message.answer.call_args[0][0].lower()
+        assert mock_message.answer.call_args[0][0] == t("ru", "registration.error_code_not_found")
 
     @patch("sputnik_offer_crm.bot.handlers.registration.get_session")
     async def test_process_invite_code_already_used(
@@ -136,7 +138,7 @@ class TestProcessInviteCode:
         await process_invite_code(mock_message, mock_state, used_invite_code.code)
 
         mock_message.answer.assert_called_once()
-        assert "уже был использован" in mock_message.answer.call_args[0][0].lower()
+        assert mock_message.answer.call_args[0][0] == t("ru", "registration.error_code_used")
 
     @patch("sputnik_offer_crm.bot.handlers.registration.get_session")
     @patch("sputnik_offer_crm.bot.handlers.registration.get_timezone_keyboard")
@@ -151,7 +153,7 @@ class TestProcessInviteCode:
 
         mock_state.update_data.assert_called_once_with(invite_code_str=invite_code.code)
         mock_message.answer.assert_called_once()
-        assert "код принят" in mock_message.answer.call_args[0][0].lower()
+        assert mock_message.answer.call_args[0][0] == t("ru", "registration.code_accepted_prompt_timezone")
         mock_state.set_state.assert_called_once_with(RegistrationStates.waiting_for_timezone)
 
 
