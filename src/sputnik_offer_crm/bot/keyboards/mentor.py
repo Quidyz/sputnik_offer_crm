@@ -3,16 +3,17 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 
 from sputnik_offer_crm.models import Direction
+from sputnik_offer_crm.i18n import t
 
 
-def get_mentor_menu_keyboard() -> ReplyKeyboardMarkup:
+def get_mentor_menu_keyboard(lang: str) -> ReplyKeyboardMarkup:
     """Get main menu keyboard for mentor."""
     keyboard = [
-        [KeyboardButton(text="➕ Новый код доступа")],
-        [KeyboardButton(text="👤 Найти ученика")],
-        [KeyboardButton(text="📝 Последние отчёты")],
-        [KeyboardButton(text="📚 Направления и этапы")],
-        [KeyboardButton(text="📈 Общий прогресс")],
+        [KeyboardButton(text=t(lang, "mentor.menu.buttons.new_invite_code"))],
+        [KeyboardButton(text=t(lang, "mentor.menu.buttons.find_student"))],
+        [KeyboardButton(text=t(lang, "mentor.menu.buttons.last_students"))],
+        [KeyboardButton(text=t(lang, "mentor.menu.buttons.directional_and_stages"))],
+        [KeyboardButton(text=t(lang, "mentor.menu.buttons.overall_progress"))],
     ]
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
@@ -20,7 +21,7 @@ def get_mentor_menu_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
-def get_direction_selection_keyboard(directions: list[Direction]) -> InlineKeyboardMarkup:
+def get_direction_selection_keyboard(directions: list[Direction], lang: str) -> InlineKeyboardMarkup:
     """Get keyboard for direction selection."""
     buttons = []
 
@@ -34,13 +35,13 @@ def get_direction_selection_keyboard(directions: list[Direction]) -> InlineKeybo
 
     # Cancel button
     buttons.append([
-        InlineKeyboardButton(text="❌ Отмена", callback_data="cancel")
+        InlineKeyboardButton(text=t(lang, "mentor.direction_selection.cancel"), callback_data="cancel")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_mentor_timezone_fallback_keyboard() -> InlineKeyboardMarkup:
+def get_mentor_timezone_fallback_keyboard(lang: str) -> InlineKeyboardMarkup: # lang already passed
     """Get keyboard for mentor timezone fallback (UTC offsets only, no time input)."""
     # UTC offset options for mentor - controlled list only
     other_options = [
@@ -75,7 +76,7 @@ def get_mentor_timezone_fallback_keyboard() -> InlineKeyboardMarkup:
 
     # Back button (no time input button for mentor)
     buttons.append([
-        InlineKeyboardButton(text="⬅️ Назад", callback_data="tz:back")
+        InlineKeyboardButton(text=t(lang, "mentor.timezone_fallback.back"), callback_data="tz:back")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)

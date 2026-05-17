@@ -1,6 +1,7 @@
 """Keyboards for registration flow."""
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from sputnik_offer_crm.i18n import t
 
 # Timezone mapping based on ТЗ requirements
 TIMEZONE_OPTIONS = [
@@ -21,7 +22,7 @@ TIMEZONE_OPTIONS = [
 ]
 
 
-def get_timezone_keyboard() -> InlineKeyboardMarkup:
+def get_timezone_keyboard(lang: str) -> InlineKeyboardMarkup:
     """Get keyboard with timezone options."""
     buttons = []
 
@@ -39,13 +40,13 @@ def get_timezone_keyboard() -> InlineKeyboardMarkup:
 
     # "Other" button
     buttons.append([
-        InlineKeyboardButton(text="🌍 Другой", callback_data="tz:other")
+        InlineKeyboardButton(text=t(lang, "registration.buttons.other_timezone"), callback_data="tz:other")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_other_timezone_keyboard() -> InlineKeyboardMarkup:
+def get_other_timezone_keyboard(lang: str) -> InlineKeyboardMarkup:
     """Get keyboard for manual timezone input fallback."""
     # Fallback options for "Other" - common UTC offsets
     other_options = [
@@ -81,31 +82,31 @@ def get_other_timezone_keyboard() -> InlineKeyboardMarkup:
     # Input local time button
     buttons.append([
         InlineKeyboardButton(
-            text="⏰ Ввести своё время",
+            text=t(lang, "registration.buttons.input_time"),
             callback_data="tz:input_time"
         )
     ])
 
     # Back button
     buttons.append([
-        InlineKeyboardButton(text="⬅️ Назад", callback_data="tz:back")
+        InlineKeyboardButton(text=t(lang, "registration.buttons.back"), callback_data="tz:back")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_timezone_confirmation_keyboard(timezone_str: str) -> InlineKeyboardMarkup:
+def get_timezone_confirmation_keyboard(timezone_str: str, lang: str) -> InlineKeyboardMarkup:
     """Get keyboard for timezone confirmation."""
     buttons = [
         [
             InlineKeyboardButton(
-                text="✅ Подтвердить",
+                text=t(lang, "registration.buttons.confirm"),
                 callback_data=f"tz_confirm:{timezone_str}"
             )
         ],
         [
             InlineKeyboardButton(
-                text="❌ Выбрать другой",
+                text=t(lang, "registration.buttons.select_other"),
                 callback_data="tz:back"
             )
         ],
